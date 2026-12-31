@@ -1,0 +1,510 @@
+{
+  "task_id": 19803,
+  "project": "ColdChainPulse",
+  "stack": ".NET 8 + Blazor Server + EF Core + SQLite + SignalR",
+  "generated_at_utc": "2026-12-31T02:51:02.559062+00:00",
+  "file_count": 100,
+  "repository_fingerprint_sha256": "d430e4d987e5af7d594b5cdb8771eb2d594da6a97af41570d3d07e8ecf3d9500",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "99d74778898c72741aa391fd8c697071d7560d547fa30c2995eb8b7b046f66da",
+      "bytes": 110
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "be3a52311997078574fa4fb850520debe646a48cd8f41e5a5fa493bf75523b03",
+      "bytes": 77
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "e0e4eed7e57699172e3710f4fcf30b46196f427c546daea69d0ccc5ccc5d6c28",
+      "bytes": 970
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "425110025d73e521dbc0a9715de3927ff0809b07cb9f3bbdf46d47bcb78d986b",
+      "bytes": 1573
+    },
+    {
+      "path": "PROVENANCE.md",
+      "sha256": "25f1b68c991e2868bdaaaa1e8a24fac0f25e5f3b638dfcdfd97ef959108599fa",
+      "bytes": 2329
+    },
+    {
+      "path": "README.md",
+      "sha256": "746f43450d65865925561fbc4bf3a9577cd7de4f81beddcd6f03adb18434bdad",
+      "bytes": 4654
+    },
+    {
+      "path": "TASK.md",
+      "sha256": "eda255b68b47b5e097a319bdfd56458eae1142e144108a8c971c021d0806f820",
+      "bytes": 11771
+    },
+    {
+      "path": "docker-compose.yml",
+      "sha256": "84787fddc8d074eaa1964a11ac1dcc652591af256df6f218efa4be75de841fc1",
+      "bytes": 718
+    },
+    {
+      "path": "evidence/alt_solution_pass_report.json",
+      "sha256": "b22725458e06a976181e6492200ca7df51391027ac0bd7674aa07a80316c6dac",
+      "bytes": 3768
+    },
+    {
+      "path": "evidence/baseline_fail_report.json",
+      "sha256": "572266d53207b88f69d48c3ccb189eb1a63e9836cdf95a411159dbd7b8275441",
+      "bytes": 3800
+    },
+    {
+      "path": "evidence/meta_validation_report.json",
+      "sha256": "09b1f1db0496b2b065fc7026d14c1edb184aacbb4a7724ae1706ace5a9debbf8",
+      "bytes": 2269
+    },
+    {
+      "path": "evidence/oracle_junit.xml",
+      "sha256": "3020ea0829070de92cd60307a0bab325a069fe4d4d9c4f590c4d1370fdd335ce",
+      "bytes": 3365
+    },
+    {
+      "path": "evidence/oracle_pass_report.json",
+      "sha256": "d7059a43245121a1818d9423ffd17898c031e575d58e5a4989a1c299eb055e13",
+      "bytes": 3794
+    },
+    {
+      "path": "evidence/playwright_report.json",
+      "sha256": "2d6910c70d052a6275538dae39059aa48f3ee9a8eb1e4a29ca1456b7b74d6cb8",
+      "bytes": 1491
+    },
+    {
+      "path": "evidence/repro_startup_3x.log",
+      "sha256": "349182e283a295b71ae12670342ca1e35cbb932a4c555367a23d7970cf19d0af",
+      "bytes": 1373
+    },
+    {
+      "path": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
+      "sha256": "14aa5363a5498bf4c80e55f4a1c5a3173486325f7f3c667a87bedddefd7ac7e4",
+      "bytes": 1216
+    },
+    {
+      "path": "negative_samples/neg_02_r2_sod_and_optimistic_lock_bypass.diff",
+      "sha256": "89bd43a3d52f1a79c963970e2d9bb8512aa388581e9e2dbe3559ee953cabe9ed",
+      "bytes": 757
+    },
+    {
+      "path": "negative_samples/neg_03_r3_frozen_transfer_and_non_atomic.diff",
+      "sha256": "d8e288e1712321e677a7e555e3769a3a87934930fc82a12806723941e59903aa",
+      "bytes": 858
+    },
+    {
+      "path": "negative_samples/neg_04_r4_csv_non_idempotent.diff",
+      "sha256": "65f2514a4228e89bb5b7752232c8b7ded981d3bf07e5683c0a3e2c28d3fbdf83",
+      "bytes": 661
+    },
+    {
+      "path": "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff",
+      "sha256": "9722783e238513d40b4cc5cd6e20f3bc5741a89698eceb60007158630b66bb71",
+      "bytes": 661
+    },
+    {
+      "path": "reference_solution/ColdChainPulse.sln",
+      "sha256": "07bc7833c43d9f8f03bbd462045b7de181183ca9b2a6a35fef97b57005a8e46e",
+      "bytes": 1302
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj",
+      "sha256": "f6808f74440b3e9933425b32cff7f058cbe89d3bd074fec3efb9c8c68f42d884",
+      "bytes": 523
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/App.razor",
+      "sha256": "99c6ea70944c62866ed8535e58dd46423a2f32d886bfab2066875e295b275255",
+      "bytes": 429
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Layout/MainLayout.razor",
+      "sha256": "b324f8e051ebf6c9b717a4ba8c3ebde7a994a836e99e94492931a4d16a210075",
+      "bytes": 430
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Layout/NavMenu.razor",
+      "sha256": "ed4a4e87e0daf5fc60972165774b6248bc4f8bfe5a3eb71d3b77025db25823b9",
+      "bytes": 542
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/AuditLogs.razor",
+      "sha256": "5832971b8b2b7758b2f24df45c77225ef15ef0f9615829bab37ae072fe334a3c",
+      "bytes": 1096
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/BatchDetail.razor",
+      "sha256": "e9272393327ecc590731bb20f8254b592608791fff2b2177435dd7a59718ead4",
+      "bytes": 14371
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Batches.razor",
+      "sha256": "8a546c32ea969f69ef6269973eb6ce15def34544c90a9bf0316e54f54f9a29fc",
+      "bytes": 4820
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Home.razor",
+      "sha256": "2d277bc04111584e1b65df98d95bf89843fee66b064c098b263496b76d20a3ac",
+      "bytes": 6064
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Imports.razor",
+      "sha256": "59ff4b55156f6932e8675e96e9bf539be8c1d72df3085180c629d176a5fb970e",
+      "bytes": 2936
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Inspections.razor",
+      "sha256": "bea7528891dd00e293981a86310feb39247dc67fd45ce846754274119877f783",
+      "bytes": 1506
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Sensors.razor",
+      "sha256": "e8045c3659517115cc46524fae5a16d85bcc59d2bc6d17718ec4e0837f3d8d75",
+      "bytes": 1869
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Zones.razor",
+      "sha256": "0f8cf8d3deb015ad71fa502545798e19c8358a4a660cd122a12d10a7944133ef",
+      "bytes": 4562
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/Routes.razor",
+      "sha256": "93026960a244fa7f581f74cac14b6bfc66a33371cca0462041f3ddf4b902e994",
+      "bytes": 508
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Components/_Imports.razor",
+      "sha256": "3a47a2c74fb2a825c270f3fe75c52acfe472976fa4536513761d0e35645963f5",
+      "bytes": 550
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Data/ColdChainDbContext.cs",
+      "sha256": "ef5303fda4d201ce20b0a37ab9aad2e35a44ab68306121428d9332a435e44a2f",
+      "bytes": 3485
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Data/SeedData.cs",
+      "sha256": "12dc6ecd3a31d2bbb81c251f811bb518ed882ccc636c037ed878705be7f71379",
+      "bytes": 7036
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Data/SqliteBusyTimeoutInterceptor.cs",
+      "sha256": "1d39d714fac30cf182c85a75af76f073c00ee228a026e72ccca46e5642104faf",
+      "bytes": 949
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Domain/Dtos.cs",
+      "sha256": "b3b9944917f350756e5196309d31ffb4723c80a7e66f95fdcc4b002eaa5f8dd5",
+      "bytes": 5380
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Domain/Models.cs",
+      "sha256": "8a6caf3c0dda025fbd228207f98be648d60dfe14d882bc7b3329ef1504841084",
+      "bytes": 6767
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Endpoints/ApiEndpoints.cs",
+      "sha256": "fc1c97abe9922af4624e74fdda4f40e732397a09e0bef9420dcac44336aa3141",
+      "bytes": 8382
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs",
+      "sha256": "b2ab633917b000937f1c00ca388114592f13c8cc6e9495f45491465a33fd485f",
+      "bytes": 1156
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Program.cs",
+      "sha256": "c4f42e28df2d0b60dce40e569c2e4bad2da158388d656d450dd39dd9f856e44f",
+      "bytes": 1640
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs",
+      "sha256": "89bdad591491ddb62a7c1abbb86c1af495349ea84a96ed5c03c58f2c8bbbb338",
+      "bytes": 53176
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs",
+      "sha256": "8a7c984631065dcbad0a01421520359d20840c39f4650bd295d3c3ba445a1e94",
+      "bytes": 3016
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/appsettings.json",
+      "sha256": "8219dce4794e8f3bdcedb1dc62bd5295ad3afa9914f9eef81eb0bab033834ab9",
+      "bytes": 328
+    },
+    {
+      "path": "reference_solution/src/ColdChainPulse.Web/wwwroot/app.css",
+      "sha256": "df916ca235fccd6f2195222d7afe130cb5b27f394053afda458dc2fa6930abab",
+      "bytes": 4047
+    },
+    {
+      "path": "reference_solution_alt/ColdChainPulseAlt.sln",
+      "sha256": "72cb0aad254dce40fd386925e76fe5d9ab808cb0ce73c54391738d2396f2e186",
+      "bytes": 1302
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/ColdChainPulse.Alt.csproj",
+      "sha256": "5f04c5848c02d674f6ad684981011e1bc6887fa04649ca28c56a0a0d475206f6",
+      "bytes": 508
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/App.razor",
+      "sha256": "99c6ea70944c62866ed8535e58dd46423a2f32d886bfab2066875e295b275255",
+      "bytes": 429
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Layout/MainLayout.razor",
+      "sha256": "b324f8e051ebf6c9b717a4ba8c3ebde7a994a836e99e94492931a4d16a210075",
+      "bytes": 430
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Layout/NavMenu.razor",
+      "sha256": "ed4a4e87e0daf5fc60972165774b6248bc4f8bfe5a3eb71d3b77025db25823b9",
+      "bytes": 542
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/AuditLogs.razor",
+      "sha256": "88d63f13c20e94377b43be766739d34541827993b276f8d1817ac78d8924535c",
+      "bytes": 1093
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/BatchDetail.razor",
+      "sha256": "c37848b7fe8b8977290f6361613013eb6549a4c0027b4efb0a4d8bc64fde438c",
+      "bytes": 14366
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Batches.razor",
+      "sha256": "f25a376d78e1b70659badf76eb686f15040182ef3301b14702108d036621ea07",
+      "bytes": 4814
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Home.razor",
+      "sha256": "6f2a08c3126992c946c90646e781ee56e87f6db07584f778173550de776f21f6",
+      "bytes": 6032
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Imports.razor",
+      "sha256": "18c512e7173cd2c8f8dbd85ce028c3a13f105b6c6a84035328981bc0ab993537",
+      "bytes": 2925
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Inspections.razor",
+      "sha256": "7d7573c91ab03cf5b2b87754cfe14688df5f8f3ab5a3627868d65e99e6f3f167",
+      "bytes": 1496
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Sensors.razor",
+      "sha256": "779b16cd0b2cfff2428600ac550354e0137b7314f6e832f987fdd8c8a2b06b14",
+      "bytes": 1858
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Zones.razor",
+      "sha256": "a4356800a7388119d29a1921afc727d2f6f7c3575237ce45a1e00518632747d7",
+      "bytes": 4539
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Routes.razor",
+      "sha256": "93026960a244fa7f581f74cac14b6bfc66a33371cca0462041f3ddf4b902e994",
+      "bytes": 508
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/_Imports.razor",
+      "sha256": "e19b612e7091e38ee7caa5bfaa8984dbd4d403a7e0ac7185c31fff0f14e25623",
+      "bytes": 523
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltColdChainRepository.cs",
+      "sha256": "6ae2f4e36db61c052bcc1aa9acbe3d4faa8035e60801bc1e501521540e465a2f",
+      "bytes": 61821
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltDtos.cs",
+      "sha256": "f8409e62ade6d3391e09279a27d84e72eea781c3b39e3981d6d381cc642585df",
+      "bytes": 4572
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/SignalREventPump.cs",
+      "sha256": "0bba70623d7eb8d6090f5cee5e2c49080258dae62a16a7a3fba78f4dbcf1809f",
+      "bytes": 1801
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/SqliteSchemaAndSeed.cs",
+      "sha256": "1eef52b1a85aeae1a9355a5359b9a19f5495e3249ccc071665e97ae315efb890",
+      "bytes": 13657
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/Program.cs",
+      "sha256": "3bb9da392c7cca790ab65fa74a918a43f583681c5a2943a553d5cd2faa2a7659",
+      "bytes": 7355
+    },
+    {
+      "path": "reference_solution_alt/src/ColdChainPulse.Alt/wwwroot/app.css",
+      "sha256": "df916ca235fccd6f2195222d7afe130cb5b27f394053afda458dc2fa6930abab",
+      "bytes": 4047
+    },
+    {
+      "path": "scripts/generate_integrity.py",
+      "sha256": "1bb18582ed4bc26b847f724febda54205adc3f1f14274a71aec468827069e40c",
+      "bytes": 3139
+    },
+    {
+      "path": "scripts/repro_cold_start_3x.sh",
+      "sha256": "7566d6800354b9c59e491dae657bbb2eb81ab520e95197de4674bf9622d63d3f",
+      "bytes": 3942
+    },
+    {
+      "path": "scripts/run_meta_validation.sh",
+      "sha256": "b04c43dc2445ab390e223bdd1b2e15594e959afdc10053f8e6c27c73c01d8514",
+      "bytes": 5489
+    },
+    {
+      "path": "verifier/ColdChainPulse.Verifier.Tests/BlackBoxVerificationTests.cs",
+      "sha256": "4102c55471624293d907b4d428072b2866613a56dec89169871d003c829b2f06",
+      "bytes": 39440
+    },
+    {
+      "path": "verifier/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj",
+      "sha256": "c126b87dce774ddef871a38d2c7c2b0c22f284aad0607e511d66261568e5f6a2",
+      "bytes": 640
+    },
+    {
+      "path": "verifier/check_blackbox_purity.py",
+      "sha256": "96b32df4714119999018cf0cdb13afaea723fe1e8f4b1b6cf582f89c11bdb626",
+      "bytes": 1878
+    },
+    {
+      "path": "verifier/check_persistence.py",
+      "sha256": "18ce74c8cbfbe87d0f43a8104f583e7496ca7eee88238257fb40ab0604aa7918",
+      "bytes": 4923
+    },
+    {
+      "path": "verifier/playwright_verify.py",
+      "sha256": "541614d8d203125cdad61e2a087cf75d85b8f1c9476a17c62e4730c5069bd203",
+      "bytes": 10590
+    },
+    {
+      "path": "verifier/run_verifier.sh",
+      "sha256": "b29ff329fda3c6d4bf203435986b747c525586b169eb24461a9161ee2f298ded",
+      "bytes": 7721
+    },
+    {
+      "path": "workspace/ColdChainPulse.sln",
+      "sha256": "bcde0c2d1daef60ec99e498b023694943de2fbf640aba6ee6e58b03d2a4651ab",
+      "bytes": 1302
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj",
+      "sha256": "032a37abf0f581148c45f71860fbfb6bd13bdc1b21d789cb2ba7e8555a02cad2",
+      "bytes": 435
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/App.razor",
+      "sha256": "99c6ea70944c62866ed8535e58dd46423a2f32d886bfab2066875e295b275255",
+      "bytes": 429
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Layout/MainLayout.razor",
+      "sha256": "b324f8e051ebf6c9b717a4ba8c3ebde7a994a836e99e94492931a4d16a210075",
+      "bytes": 430
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Layout/NavMenu.razor",
+      "sha256": "5da870e13092ef79d58ebb26299d9e1637d1ada12a145233d0084c1aa7fd37f5",
+      "bytes": 449
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/AuditLogs.razor",
+      "sha256": "c8bb471644202b5bebb4405a5ba6b4537e2d6eb01104e8c24246d68751830715",
+      "bytes": 1087
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/BatchDetail.razor",
+      "sha256": "ac8ff812c3ee242527ff841d0ebe78fd62f198d12bb831c15230b3a32f55f509",
+      "bytes": 5675
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/Batches.razor",
+      "sha256": "1c9fbdcaa79e507e7f651dbc7816d712563b4935539a0eb3388b537fe7a2255f",
+      "bytes": 4476
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/Home.razor",
+      "sha256": "630a82a44c979ebd2562a7c08009379a4001774baa8590072778859e3029ca16",
+      "bytes": 2481
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/Inspections.razor",
+      "sha256": "dae57db3293fcc9d0f922fc896f8fe79e38e72cfa3ba096059a896713ca011a2",
+      "bytes": 1497
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/Sensors.razor",
+      "sha256": "0690ec36ae37c1861c29f11845d5f0d0d5edc63a3c97df6e838b1674ff436c80",
+      "bytes": 1860
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Pages/Zones.razor",
+      "sha256": "f9ac6fa082b37e2277c4e8f7d5ae60e53851a20269becd517c425861b41b499e",
+      "bytes": 1286
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/Routes.razor",
+      "sha256": "93026960a244fa7f581f74cac14b6bfc66a33371cca0462041f3ddf4b902e994",
+      "bytes": 508
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Components/_Imports.razor",
+      "sha256": "46e1ea0f089d58ccad5cfc1ae796736e2a79e79883d99b8a8b7316f72c5679a7",
+      "bytes": 507
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Data/ColdChainDbContext.cs",
+      "sha256": "1b6fdf4122fef01c70ac83d49796559e4ca3207cac0f4827a249f6a0ec355155",
+      "bytes": 2336
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Data/SeedData.cs",
+      "sha256": "e783162eb7476c81d4b0c1d82edf4c5a7752fcca3b662956d227a0a9379ed468",
+      "bytes": 5915
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Domain/Dtos.cs",
+      "sha256": "755715c588997e1a9c38942d3cd11b9254ebd27c953d10196d4492ce950245b2",
+      "bytes": 2734
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Domain/Models.cs",
+      "sha256": "b98157d08d9e6548aa12834e8ac0643f6dbc8aac90e961628c41722b1871f37d",
+      "bytes": 3464
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Endpoints/LegacyApiEndpoints.cs",
+      "sha256": "0de15f68ef0bb6c4c156e7665c2d184771be21f19c8d043de67dbf89e5b149ee",
+      "bytes": 4119
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Program.cs",
+      "sha256": "b1e5e9da7e6907f5a078c86287c5c844b692139272d2514179ff6eae27af2f83",
+      "bytes": 1230
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/Services/InspectionService.cs",
+      "sha256": "83308a2b537648ba3ad349377dd6f93604ed72fd06c692f51f125cb0ea394919",
+      "bytes": 15576
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/appsettings.json",
+      "sha256": "8219dce4794e8f3bdcedb1dc62bd5295ad3afa9914f9eef81eb0bab033834ab9",
+      "bytes": 328
+    },
+    {
+      "path": "workspace/src/ColdChainPulse.Web/wwwroot/app.css",
+      "sha256": "df916ca235fccd6f2195222d7afe130cb5b27f394053afda458dc2fa6930abab",
+      "bytes": 4047
+    }
+  ]
+}

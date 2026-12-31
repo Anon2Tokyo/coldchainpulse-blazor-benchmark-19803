@@ -1,0 +1,132 @@
+@page "/batches"
+@inject InspectionService InspectionSvc
+
+<PageTitle>Vaccine Batches - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Vaccine Batches</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert-banner @(_isError ? "alert-error" : "alert-success")" data-testid="batch-form-feedback">@_message</div>
+}
+
+<div class="card">
+    <h3>Register New Batch</h3>
+    <div class="form-grid">
+        <div>
+            <label>Batch Code</label>
+            <input @bind="_newCode" placeholder="VAC-2026-099" data-testid="input-batch-code" />
+        </div>
+        <div>
+            <label>Vaccine Name</label>
+            <input @bind="_newName" placeholder="mRNA-Shield" data-testid="input-vaccine-name" />
+        </div>
+        <div>
+            <label>Manufacturer</label>
+            <input @bind="_newManufacturer" placeholder="NordicBio Labs" data-testid="input-manufacturer" />
+        </div>
+        <div>
+            <label>Zone</label>
+            <select @bind="_newZoneId" data-testid="select-zone">
+                @foreach (var z in _zones)
+                {
+                    <option value="@z.Id">@z.Code (@z.Name)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Vials</label>
+            <input type="number" @bind="_newVials" data-testid="input-vials" />
+        </div>
+    </div>
+    <button @onclick="CreateBatchAsync" data-testid="btn-create-batch">Create Batch</button>
+</div>
+
+<div class="card">
+    <div class="form-grid">
+        <div>
+            <label>Search</label>
+            <input @bind="_search" placeholder="Code / Vaccine / Manufacturer" data-testid="input-batch-search" />
+        </div>
+        <div>
+            <label>Status</label>
+            <select @bind="_statusFilter" data-testid="select-status-filter">
+                <option value="">All</option>
+                <option value="Active">Active</option>
+            </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+            <button class="btn-secondary" @onclick="LoadAsync" data-testid="btn-filter-batches">Filter</button>
+        </div>
+    </div>
+
+    <table data-testid="batches-table">
+        <thead>
+            <tr>
+                <th>Batch Code</th>
+                <th>Vaccine</th>
+                <th>Zone</th>
+                <th>Vials</th>
+                <th>Status</th>
+                <th>Latest Temp</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in _batches)
+            {
+                <tr data-testid="batch-row-@b.BatchCode">
+                    <td><strong>@b.BatchCode</strong></td>
+                    <td>@b.VaccineName</td>
+                    <td>@b.ZoneCode</td>
+                    <td>@b.VialCount</td>
+                    <td><span class="badge badge-ok">@b.Status</span></td>
+                    <td>@(b.LatestTemperatureC.HasValue ? $"{b.LatestTemperatureC:F2} °C" : "-")</td>
+                    <td><a href="/batches/@b.Id" data-testid="link-batch-@b.BatchCode">Inspect</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<ZoneDto> _zones = new();
+    private List<BatchSummaryDto> _batches = new();
+    private string _search = "";
+    private string _statusFilter = "";
+    private string _newCode = "";
+    private string _newName = "";
+    private string _newManufacturer = "NordicBio Labs";
+    private int _newZoneId = 1;
+    private int _newVials = 200;
+    private string? _message;
+    private bool _isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _zones = await InspectionSvc.GetZonesAsync();
+        if (_zones.Count > 0) _newZoneId = _zones[0].Id;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _batches = await InspectionSvc.GetBatchesAsync(null, string.IsNullOrEmpty(_statusFilter) ? null : _statusFilter, _search);
+    }
+
+    private async Task CreateBatchAsync()
+    {
+        var res = await InspectionSvc.CreateBatchAsync(new CreateBatchRequest(
+            _newCode, _newName, _newManufacturer, _newZoneId, _newVials, DateTime.UtcNow.AddDays(180), "ui-operator"));
+        _isError = !res.Ok;
+        _message = res.Ok ? $"Created batch {res.Data!.BatchCode}." : res.Error;
+        if (res.Ok)
+        {
+            _newCode = "";
+            _newName = "";
+            await LoadAsync();
+        }
+    }
+}

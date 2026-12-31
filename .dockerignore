@@ -1,0 +1,11 @@
+.git
+**/bin
+**/obj
+**/TestResults
+**/__pycache__
+*.db
+*.db-wal
+*.db-shm
+evidence/
+negative_samples/
+verifier/

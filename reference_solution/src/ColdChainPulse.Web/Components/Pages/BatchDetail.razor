@@ -1,0 +1,364 @@
+@page "/batches/{Id:int}"
+@implements IAsyncDisposable
+@inject ColdChainOperationsService OpsSvc
+@inject NavigationManager Nav
+
+<PageTitle>Batch Detail - ColdChainPulse</PageTitle>
+
+@if (_detail is null)
+{
+    <div class="card">Batch not found or loading...</div>
+}
+else
+{
+    <div class="page-header">
+        <h1>Batch @_detail.BatchCode — @_detail.VaccineName</h1>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge @(_hubConnected ? "badge-ok" : "badge-warn")" data-testid="detail-signalr-status">@(_hubConnected ? "Live" : "Connecting")</span>
+            <span class="badge badge-muted" data-testid="batch-row-version">v@_detail.RowVersion</span>
+            <span class="badge @(_detail.Status == "Active" ? "badge-ok" : _detail.Status == "Frozen" ? "badge-crit" : "badge-warn")" data-testid="batch-status">@_detail.Status</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_feedback))
+    {
+        <div class="alert-banner @(_isError ? "alert-error" : "alert-success")" data-testid="detail-feedback">@_feedback</div>
+    }
+
+    <div class="kpi-grid">
+        <div class="card">
+            <div class="kpi-label">Zone</div>
+            <div class="kpi-value" data-testid="batch-zone">@_detail.ZoneCode</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Vials</div>
+            <div class="kpi-value">@_detail.VialCount</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">RowVersion</div>
+            <div class="kpi-value" data-testid="kpi-row-version">@_detail.RowVersion</div>
+        </div>
+    </div>
+
+    <div class="card" data-testid="freeze-control-panel">
+        <h3>Dual-Control Quarantine / Freeze Workflow (R2)</h3>
+        <div class="form-grid">
+            <div>
+                <label>Operator / Reviewer ID</label>
+                <input @bind="_freezeActor" data-testid="input-freeze-actor" />
+            </div>
+            <div>
+                <label>Reason / Review Notes</label>
+                <input @bind="_freezeReason" data-testid="input-freeze-reason" />
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            @if (_detail.Status == "Active")
+            {
+                <button class="btn-danger" @onclick="RequestFreezeAsync" data-testid="btn-request-freeze">Request Freeze</button>
+            }
+            else if (_detail.Status == "FreezeRequested")
+            {
+                <span style="color:var(--muted);align-self:center;">Requested by <strong>@_detail.FreezeRequestedBy</strong> (@_detail.FreezeReason)</span>
+                <button class="btn-danger" @onclick="() => ReviewFreezeAsync(true)" data-testid="btn-approve-freeze">Approve Freeze</button>
+                <button class="btn-secondary" @onclick="() => ReviewFreezeAsync(false)" data-testid="btn-reject-freeze">Reject Freeze</button>
+            }
+            else if (_detail.Status == "Frozen")
+            {
+                <button @onclick="RequestUnfreezeAsync" data-testid="btn-request-unfreeze">Request Unfreeze</button>
+            }
+            else if (_detail.Status == "UnfreezeRequested")
+            {
+                <span style="color:var(--muted);align-self:center;">Unfreeze requested by <strong>@_detail.UnfreezeRequestedBy</strong></span>
+                <button @onclick="() => ReviewUnfreezeAsync(true)" data-testid="btn-approve-unfreeze">Approve Unfreeze</button>
+                <button class="btn-secondary" @onclick="() => ReviewUnfreezeAsync(false)" data-testid="btn-reject-unfreeze">Reject Unfreeze</button>
+            }
+        </div>
+    </div>
+
+    <div class="card" data-testid="transfer-panel">
+        <h3>Transactional Zone Transfer (R3)</h3>
+        <div class="form-grid">
+            <div>
+                <label>Target Zone</label>
+                <select @bind="_targetZoneId" data-testid="select-transfer-zone">
+                    @foreach (var z in _zones)
+                    {
+                        <option value="@z.Id">@z.Code (@z.OccupiedVials/@z.MaxCapacityVials vials)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Operator ID</label>
+                <input @bind="_transferOperator" data-testid="input-transfer-operator" />
+            </div>
+            <div>
+                <label>Transfer Reason</label>
+                <input @bind="_transferReason" data-testid="input-transfer-reason" />
+            </div>
+        </div>
+        <button @onclick="TransferBatchAsync" data-testid="btn-transfer-batch">Execute Zone Transfer</button>
+
+        @if (_detail.Transfers.Count > 0)
+        {
+            <h4 style="margin-top:16px;">Transfer Traceability Log</h4>
+            <table data-testid="transfers-table">
+                <thead>
+                    <tr>
+                        <th>Time (UTC)</th>
+                        <th>From → To</th>
+                        <th>Vials</th>
+                        <th>Operator</th>
+                        <th>Reason</th>
+                        <th>Version</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in _detail.Transfers)
+                    {
+                        <tr>
+                            <td>@t.TransferredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@t.FromZoneCode → @t.ToZoneCode</td>
+                            <td>@t.VialCount</td>
+                            <td>@t.OperatorId</td>
+                            <td>@t.Reason</td>
+                            <td>v@t.ResultingRowVersion</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="card">
+        <h3>Record Manual Inspection Reading</h3>
+        <div class="form-grid">
+            <div>
+                <label>Sensor</label>
+                <select @bind="_sensorId" data-testid="select-reading-sensor">
+                    @foreach (var s in _sensors)
+                    {
+                        <option value="@s.Id">@s.SensorCode (@s.ZoneCode)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Temperature (°C)</label>
+                <input type="number" step="0.1" @bind="_tempC" data-testid="input-reading-temp" />
+            </div>
+            <div>
+                <label>Humidity (%)</label>
+                <input type="number" step="0.1" @bind="_humidity" data-testid="input-reading-humidity" />
+            </div>
+            <div>
+                <label>Inspector</label>
+                <input @bind="_inspector" data-testid="input-reading-inspector" />
+            </div>
+            <div>
+                <label>Notes</label>
+                <input @bind="_notes" data-testid="input-reading-notes" />
+            </div>
+        </div>
+        <button @onclick="SubmitReadingAsync" data-testid="btn-submit-reading">Record Reading</button>
+    </div>
+
+    <div class="card">
+        <h3>Temperature Readings Timeline</h3>
+        <table data-testid="readings-table">
+            <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Sensor</th>
+                    <th>Temp (°C)</th>
+                    <th>Humidity</th>
+                    <th>Inspector</th>
+                    <th>Severity</th>
+                    <th>Ack</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _detail.Readings)
+                {
+                    <tr>
+                        <td>@r.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.SensorCode</td>
+                        <td>@r.TemperatureC.ToString("F2")</td>
+                        <td>@r.HumidityPct.ToString("F1")%</td>
+                        <td>@r.Inspector</td>
+                        <td>
+                            <span class="badge @(r.Severity == "Critical" ? "badge-crit" : r.Severity == "Warning" ? "badge-warn" : "badge-ok")">
+                                @r.Severity
+                            </span>
+                        </td>
+                        <td>
+                            @if (r.IsAcknowledged)
+                            {
+                                <span class="badge badge-muted">Ack by @r.AcknowledgedBy</span>
+                            }
+                            else if (r.IsOutOfRange)
+                            {
+                                <button class="btn-secondary" @onclick="() => AckAsync(r.Id)" data-testid="btn-ack-@r.Id">Acknowledge</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private BatchDetailDto? _detail;
+    private List<SensorDto> _sensors = new();
+    private List<ZoneDto> _zones = new();
+    private int _sensorId = 1;
+    private double _tempC = 4.0;
+    private double _humidity = 42.0;
+    private string _inspector = "op-lin";
+    private string _notes = "Manual check";
+
+    private string _freezeActor = "op-alice";
+    private string _freezeReason = "Excursion investigation";
+
+    private int _targetZoneId = 2;
+    private string _transferOperator = "op-chen";
+    private string _transferReason = "Rebalancing cold storage";
+
+    private string? _feedback;
+    private bool _isError;
+    private HubConnection? _hubConnection;
+    private bool _hubConnected;
+    private volatile bool _disposed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _sensors = await OpsSvc.GetSensorsAsync();
+        _zones = await OpsSvc.GetZonesAsync();
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _hubConnection = new HubConnectionBuilder()
+            .WithUrl(Nav.ToAbsoluteUri("/hubs/coldchain"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        _hubConnection.On<ColdChainEventDto>("ColdChainEvent", async evt =>
+        {
+            if (_disposed) return;
+            if (evt.BatchId == Id || evt.BatchId is null)
+            {
+                try
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        if (_disposed) return;
+                        await LoadAsync();
+                        StateHasChanged();
+                    });
+                }
+                catch (ObjectDisposedException) { }
+            }
+        });
+
+        try
+        {
+            await _hubConnection.StartAsync();
+            if (_disposed) return;
+            _hubConnected = true;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            _hubConnected = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _detail = await OpsSvc.GetBatchDetailAsync(Id);
+        _zones = await OpsSvc.GetZonesAsync();
+        if (_detail is not null)
+        {
+            if (_sensors.Any(s => s.ZoneId == _detail.ZoneId))
+                _sensorId = _sensors.First(s => s.ZoneId == _detail.ZoneId).Id;
+            var otherZone = _zones.FirstOrDefault(z => z.Id != _detail.ZoneId);
+            if (otherZone is not null) _targetZoneId = otherZone.Id;
+        }
+    }
+
+    private async Task RequestFreezeAsync()
+    {
+        if (_detail is null) return;
+        var res = await OpsSvc.RequestFreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Freeze requested (v{res.Data!.RowVersion})." : res.Error;
+        if (res.Ok) _detail = res.Data;
+    }
+
+    private async Task ReviewFreezeAsync(bool approve)
+    {
+        if (_detail is null) return;
+        var res = await OpsSvc.ReviewFreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Freeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
+        if (res.Ok) _detail = res.Data;
+    }
+
+    private async Task RequestUnfreezeAsync()
+    {
+        if (_detail is null) return;
+        var res = await OpsSvc.RequestUnfreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Unfreeze requested (v{res.Data!.RowVersion})." : res.Error;
+        if (res.Ok) _detail = res.Data;
+    }
+
+    private async Task ReviewUnfreezeAsync(bool approve)
+    {
+        if (_detail is null) return;
+        var res = await OpsSvc.ReviewUnfreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Unfreeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
+        if (res.Ok) _detail = res.Data;
+    }
+
+    private async Task TransferBatchAsync()
+    {
+        if (_detail is null) return;
+        var res = await OpsSvc.TransferBatchAsync(Id, new TransferBatchRequest(_targetZoneId, _transferOperator, _transferReason, _detail.RowVersion));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Transferred to {res.Data!.ToZoneCode} (v{res.Data.ResultingRowVersion})." : res.Error;
+        if (res.Ok) await LoadAsync();
+    }
+
+    private async Task SubmitReadingAsync()
+    {
+        var res = await OpsSvc.AddReadingAsync(Id, new CreateReadingRequest(_sensorId, _tempC, _humidity, _inspector, _notes, null));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Recorded {res.Data!.TemperatureC:F2} °C ({res.Data.Severity})." : res.Error;
+        if (res.Ok) await LoadAsync();
+    }
+
+    private async Task AckAsync(int readingId)
+    {
+        var res = await OpsSvc.AcknowledgeReadingAsync(readingId, new AckReadingRequest(_inspector, "Reviewed"));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Acknowledged reading #{readingId}." : res.Error;
+        if (res.Ok) await LoadAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_hubConnection is not null)
+        {
+            await _hubConnection.DisposeAsync();
+        }
+    }
+}

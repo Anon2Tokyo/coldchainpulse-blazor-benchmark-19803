@@ -1,0 +1,87 @@
+@page "/imports"
+@inject AltColdChainRepository OpsSvc
+
+<PageTitle>CSV Batch Import - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Idempotent CSV Readings Import (R4)</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert-banner alert-error" data-testid="import-error">@_error</div>
+}
+
+<div class="card">
+    <div class="form-grid">
+        <div>
+            <label>Idempotency-Key</label>
+            <input @bind="_idempotencyKey" placeholder="import-2026-batch-01" data-testid="input-import-key" />
+        </div>
+        <div>
+            <label>Operator ID</label>
+            <input @bind="_operatorId" data-testid="input-import-operator" />
+        </div>
+    </div>
+    <div style="margin-bottom:12px;">
+        <label>CSV Content (batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector)</label>
+        <textarea rows="7" @bind="_csvContent" data-testid="textarea-import-csv"></textarea>
+    </div>
+    <button @onclick="SubmitImportAsync" data-testid="btn-submit-import">Import CSV</button>
+</div>
+
+@if (_result is not null)
+{
+    <div class="card" data-testid="import-result-card">
+        <h3>Import Result (@(_result.IdempotentReplay ? "Idempotent Replay" : "Fresh Import"))</h3>
+        <p data-testid="import-summary-text">
+            Key: <strong>@_result.IdempotencyKey</strong> |
+            Imported: <strong>@_result.ImportedRows</strong> / @_result.TotalRows |
+            Failed: <strong>@_result.FailedRows</strong> |
+            Alerts: <strong>@_result.AlertsGenerated</strong> (Suppressed: @_result.SuppressedAlerts)
+        </p>
+        @if (_result.Errors.Count > 0)
+        {
+            <table data-testid="import-errors-table">
+                <thead>
+                    <tr>
+                        <th>Row</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in _result.Errors)
+                    {
+                        <tr>
+                            <td>@e.RowNumber</td>
+                            <td>@e.Error</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    private string _idempotencyKey = "ui-import-001";
+    private string _operatorId = "op-csv";
+    private string _csvContent = "batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector\nVAC-2026-009,SEN-CH-01,4.5,40.0,2026-12-30T10:00:00Z,op-csv";
+    private string? _error;
+    private CsvImportView? _result;
+
+    private async Task SubmitImportAsync()
+    {
+        _error = null;
+        var res = await OpsSvc.ImportReadingsCsvAsync(_idempotencyKey, _csvContent, _operatorId);
+        if (!res.Ok)
+        {
+            _error = res.Err;
+            _result = null;
+        }
+        else
+        {
+            _result = res.Data;
+        }
+    }
+}

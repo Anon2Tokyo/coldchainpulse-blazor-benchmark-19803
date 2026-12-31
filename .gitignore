@@ -1,0 +1,10 @@
+bin/
+obj/
+TestResults/
+__pycache__/
+*.db
+*.db-wal
+*.db-shm
+.vs/
+*.user
+*.suo

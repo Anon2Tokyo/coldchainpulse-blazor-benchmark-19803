@@ -1,0 +1,32 @@
+services:
+  coldchain-workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TARGET_PROJECT: workspace/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj
+    ports:
+      - "5080:8080"
+    environment:
+      - SEED=42
+      - COLDCHAIN_DB_PATH=/data/workspace.db
+    volumes:
+      - workspace_data:/data
+
+  coldchain-reference:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TARGET_PROJECT: reference_solution/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj
+    ports:
+      - "5088:8080"
+    environment:
+      - SEED=42
+      - COLDCHAIN_DB_PATH=/data/reference.db
+    volumes:
+      - reference_data:/data
+
+volumes:
+  workspace_data:
+  reference_data:

@@ -1,0 +1,47 @@
+@page "/zones"
+@inject InspectionService InspectionSvc
+
+<PageTitle>Storage Zones - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Storage Zones</h1>
+</div>
+
+<div class="card">
+    <table data-testid="zones-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Tier</th>
+                <th>Normal Range (°C)</th>
+                <th>Capacity (Vials)</th>
+                <th>Batches</th>
+                <th>Sensors</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var z in _zones)
+            {
+                <tr data-testid="zone-row-@z.Code">
+                    <td><strong>@z.Code</strong></td>
+                    <td>@z.Name</td>
+                    <td>@z.TierLabel</td>
+                    <td>@z.NormalMinC.ToString("F1") .. @z.NormalMaxC.ToString("F1")</td>
+                    <td>@z.OccupiedVials / @z.MaxCapacityVials</td>
+                    <td>@z.BatchCount</td>
+                    <td>@z.SensorCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<ZoneDto> _zones = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _zones = await InspectionSvc.GetZonesAsync();
+    }
+}

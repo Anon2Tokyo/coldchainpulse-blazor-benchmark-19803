@@ -1,0 +1,157 @@
+@page "/batches/{Id:int}"
+@inject InspectionService InspectionSvc
+
+<PageTitle>Batch Detail - ColdChainPulse</PageTitle>
+
+@if (_detail is null)
+{
+    <div class="card">Batch not found or loading...</div>
+}
+else
+{
+    <div class="page-header">
+        <h1>Batch @_detail.BatchCode — @_detail.VaccineName</h1>
+        <span class="badge badge-ok" data-testid="batch-status">@_detail.Status</span>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_feedback))
+    {
+        <div class="alert-banner @(_isError ? "alert-error" : "alert-success")" data-testid="detail-feedback">@_feedback</div>
+    }
+
+    <div class="kpi-grid">
+        <div class="card">
+            <div class="kpi-label">Zone</div>
+            <div class="kpi-value" data-testid="batch-zone">@_detail.ZoneCode</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Vials</div>
+            <div class="kpi-value">@_detail.VialCount</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Manufacturer</div>
+            <div class="kpi-value" style="font-size:18px;">@_detail.Manufacturer</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Record Manual Inspection Reading</h3>
+        <div class="form-grid">
+            <div>
+                <label>Sensor</label>
+                <select @bind="_sensorId" data-testid="select-reading-sensor">
+                    @foreach (var s in _sensors)
+                    {
+                        <option value="@s.Id">@s.SensorCode (@s.ZoneCode)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Temperature (°C)</label>
+                <input type="number" step="0.1" @bind="_tempC" data-testid="input-reading-temp" />
+            </div>
+            <div>
+                <label>Humidity (%)</label>
+                <input type="number" step="0.1" @bind="_humidity" data-testid="input-reading-humidity" />
+            </div>
+            <div>
+                <label>Inspector</label>
+                <input @bind="_inspector" data-testid="input-reading-inspector" />
+            </div>
+            <div>
+                <label>Notes</label>
+                <input @bind="_notes" data-testid="input-reading-notes" />
+            </div>
+        </div>
+        <button @onclick="SubmitReadingAsync" data-testid="btn-submit-reading">Record Reading</button>
+    </div>
+
+    <div class="card">
+        <h3>Temperature Readings Timeline</h3>
+        <table data-testid="readings-table">
+            <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Sensor</th>
+                    <th>Temp (°C)</th>
+                    <th>Humidity</th>
+                    <th>Inspector</th>
+                    <th>Status</th>
+                    <th>Ack</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in _detail.Readings)
+                {
+                    <tr>
+                        <td>@r.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.SensorCode</td>
+                        <td>@r.TemperatureC.ToString("F2")</td>
+                        <td>@r.HumidityPct.ToString("F1")%</td>
+                        <td>@r.Inspector</td>
+                        <td>
+                            <span class="badge @(r.IsOutOfRange ? "badge-crit" : "badge-ok")">
+                                @(r.IsOutOfRange ? "OutOfRange" : "Normal")
+                            </span>
+                        </td>
+                        <td>
+                            @if (r.IsAcknowledged)
+                            {
+                                <span class="badge badge-muted">Ack by @r.AcknowledgedBy</span>
+                            }
+                            else if (r.IsOutOfRange)
+                            {
+                                <button class="btn-secondary" @onclick="() => AckAsync(r.Id)" data-testid="btn-ack-@r.Id">Acknowledge</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private BatchDetailDto? _detail;
+    private List<SensorDto> _sensors = new();
+    private int _sensorId = 1;
+    private double _tempC = 4.0;
+    private double _humidity = 42.0;
+    private string _inspector = "op-lin";
+    private string _notes = "Manual check";
+    private string? _feedback;
+    private bool _isError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _sensors = await InspectionSvc.GetSensorsAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _detail = await InspectionSvc.GetBatchDetailAsync(Id);
+        if (_detail is not null && _sensors.Any(s => s.ZoneId == _detail.ZoneId))
+        {
+            _sensorId = _sensors.First(s => s.ZoneId == _detail.ZoneId).Id;
+        }
+    }
+
+    private async Task SubmitReadingAsync()
+    {
+        var res = await InspectionSvc.AddReadingAsync(Id, new CreateReadingRequest(_sensorId, _tempC, _humidity, _inspector, _notes, null));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Recorded {res.Data!.TemperatureC:F2} °C." : res.Error;
+        if (res.Ok) await LoadAsync();
+    }
+
+    private async Task AckAsync(int readingId)
+    {
+        var res = await InspectionSvc.AcknowledgeReadingAsync(readingId, new AckReadingRequest(_inspector, "Reviewed"));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Acknowledged reading #{readingId}." : res.Error;
+        if (res.Ok) await LoadAsync();
+    }
+}

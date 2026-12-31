@@ -1,0 +1,84 @@
+{
+  "generated_at_utc": "2026-12-31T02:51:02.513074+00:00",
+  "baseline_workspace": {
+    "exit_code": 1,
+    "xunit_passed": 3,
+    "xunit_failed": 13,
+    "expected_fail": true,
+    "ok": true
+  },
+  "reference_solution": {
+    "exit_code": 0,
+    "xunit_passed": 16,
+    "xunit_total": 16,
+    "playwright_passed": true,
+    "ok": true
+  },
+  "reference_solution_alt": {
+    "exit_code": 0,
+    "xunit_passed": 16,
+    "xunit_total": 16,
+    "playwright_passed": true,
+    "ok": true
+  },
+  "negative_samples": [
+    {
+      "sample": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
+      "exit_code": 1,
+      "killed": true,
+      "xunit_passed": 13,
+      "xunit_failed": 3,
+      "failed_tests": [
+        "T05_R1_SilenceWindowSuppressesWarningButBypassesCritical",
+        "T04_R1_TieredAlertsAndConsecutiveWarningEscalation",
+        "T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch"
+      ]
+    },
+    {
+      "sample": "negative_samples/neg_02_r2_sod_and_optimistic_lock_bypass.diff",
+      "exit_code": 1,
+      "killed": true,
+      "xunit_passed": 15,
+      "xunit_failed": 1,
+      "failed_tests": [
+        "T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement"
+      ]
+    },
+    {
+      "sample": "negative_samples/neg_03_r3_frozen_transfer_and_non_atomic.diff",
+      "exit_code": 1,
+      "killed": true,
+      "xunit_passed": 15,
+      "xunit_failed": 1,
+      "failed_tests": [
+        "T09_R3_TransferGuards_FrozenAndOverCapacityRejected"
+      ]
+    },
+    {
+      "sample": "negative_samples/neg_04_r4_csv_non_idempotent.diff",
+      "exit_code": 1,
+      "killed": true,
+      "xunit_passed": 14,
+      "xunit_failed": 2,
+      "failed_tests": [
+        "T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers",
+        "T10_R4_CsvIdempotentImportReplayAndKeyConflict"
+      ]
+    },
+    {
+      "sample": "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff",
+      "exit_code": 1,
+      "killed": true,
+      "xunit_passed": 14,
+      "xunit_failed": 2,
+      "failed_tests": [
+        "T16_R5_SignalRZoneGroupAndMultiEventBroadcasts",
+        "T12_R5_SignalRRealTimeBroadcastAndApiLatency"
+      ]
+    }
+  ],
+  "negative_killed": 5,
+  "negative_total": 5,
+  "negative_kill_rate": 1.0,
+  "all_gates_passed": true
+}

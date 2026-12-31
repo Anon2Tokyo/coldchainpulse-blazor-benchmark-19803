@@ -1,0 +1,76 @@
+@page "/"
+@inject InspectionService InspectionSvc
+
+<PageTitle>Dashboard - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Cold-Chain Operations Dashboard</h1>
+</div>
+
+@if (_summary is null)
+{
+    <div class="card">Loading telemetry...</div>
+}
+else
+{
+    <div class="kpi-grid" data-testid="kpi-grid">
+        <div class="card">
+            <div class="kpi-label">Storage Zones</div>
+            <div class="kpi-value" data-testid="kpi-zones">@_summary.TotalZones</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Vaccine Batches</div>
+            <div class="kpi-value" data-testid="kpi-batches">@_summary.TotalBatches</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Active Batches</div>
+            <div class="kpi-value" data-testid="kpi-active">@_summary.ActiveBatches</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Sensors Online</div>
+            <div class="kpi-value" data-testid="kpi-sensors">@_summary.TotalSensors</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Unacked Excursions</div>
+            <div class="kpi-value" data-testid="kpi-unacked">@_summary.UnacknowledgedOutOfRangeReadings</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Storage Zones Overview</h2>
+        <table data-testid="zones-summary-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Normal Range (°C)</th>
+                    <th>Occupied / Max Vials</th>
+                    <th>Batches</th>
+                    <th>Sensors</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var z in _summary.Zones)
+                {
+                    <tr>
+                        <td><strong>@z.Code</strong></td>
+                        <td>@z.Name</td>
+                        <td>@z.NormalMinC.ToString("F1") to @z.NormalMaxC.ToString("F1")</td>
+                        <td>@z.OccupiedVials / @z.MaxCapacityVials</td>
+                        <td>@z.BatchCount</td>
+                        <td>@z.SensorCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private DashboardSummaryDto? _summary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _summary = await InspectionSvc.GetDashboardSummaryAsync();
+    }
+}

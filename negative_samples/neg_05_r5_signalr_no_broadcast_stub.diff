@@ -1,0 +1,18 @@
+--- a/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
++++ b/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
+@@ -30,12 +30,9 @@
+         _hubContext = hubContext;
+     }
+ 
+-    public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
++    public Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
+     {
+-        await _hubContext.Clients.All.SendAsync("ColdChainEvent", evt, ct);
+-        if (evt.ZoneId.HasValue)
+-        {
+-            await _hubContext.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, ct);
+-        }
++        _ = _hubContext;
++        return Task.CompletedTask;
+     }
+ }

@@ -1,0 +1,63 @@
+@page "/sensors"
+@inject ColdChainOperationsService InspectionSvc
+
+<PageTitle>Sensors - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Cold-Chain Sensors</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_feedback))
+{
+    <div class="alert-banner alert-success">@_feedback</div>
+}
+
+<div class="card">
+    <table data-testid="sensors-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Model</th>
+                <th>Zone</th>
+                <th>Status</th>
+                <th>Last Calibrated</th>
+                <th>Calibrations</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in _sensors)
+            {
+                <tr>
+                    <td><strong>@s.SensorCode</strong></td>
+                    <td>@s.Model</td>
+                    <td>@s.ZoneCode</td>
+                    <td><span class="badge badge-ok">@s.Status</span></td>
+                    <td>@s.LastCalibratedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@s.CalibrationCount</td>
+                    <td><button class="btn-secondary" @onclick="() => CalibrateAsync(s.Id)">Log +0.05°C Cal</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<SensorDto> _sensors = new();
+    private string? _feedback;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sensors = await InspectionSvc.GetSensorsAsync();
+    }
+
+    private async Task CalibrateAsync(int sensorId)
+    {
+        var res = await InspectionSvc.AddCalibrationAsync(sensorId, new CreateCalibrationRequest(0.05, "tech-ui", "Routine drift check"));
+        if (res.Ok)
+        {
+            _feedback = $"Logged calibration for sensor #{sensorId}.";
+            _sensors = await InspectionSvc.GetSensorsAsync();
+        }
+    }
+}

@@ -1,0 +1,17 @@
+=== ColdChainPulse 3x Offline Cold-Start Reproducibility Check ===
+Date UTC: 2026-12-31T02:49:02Z
+dotnet --version: 8.0.428
+SEED: 42
+[Build] Publishing workspace (Release, TreatWarningsAsErrors=true)...
+[Build] Publishing reference_solution (Release, TreatWarningsAsErrors=true)...
+[Build] Publishing reference_solution_alt (Release, TreatWarningsAsErrors=true)...
+[PASS] workspace cold-start #1: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] workspace cold-start #2: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] workspace cold-start #3: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution cold-start #1: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution cold-start #2: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution cold-start #3: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution_alt cold-start #1: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution_alt cold-start #2: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+[PASS] reference_solution_alt cold-start #3: exit_code=0, healthz=200, zones=3, batches=12, readings=36
+=== SUMMARY: 9/9 cold-starts PASSED (3/3 workspace + 3/3 reference_solution + 3/3 reference_solution_alt, exit_code=0) ===

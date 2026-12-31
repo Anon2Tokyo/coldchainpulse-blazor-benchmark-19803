@@ -1,0 +1,119 @@
+@page "/zones"
+@inject AltColdChainRepository OpsSvc
+
+<PageTitle>Storage Zones &amp; Silence Windows - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Storage Zones &amp; Maintenance Silence Windows (R1)</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_feedback))
+{
+    <div class="alert-banner @(_isError ? "alert-error" : "alert-success")" data-testid="silence-feedback">@_feedback</div>
+}
+
+<div class="card">
+    <h3>Configure Maintenance Silence Window</h3>
+    <div class="form-grid">
+        <div>
+            <label>Zone</label>
+            <select @bind="_selectedZoneId" data-testid="select-silence-zone">
+                @foreach (var z in _zones)
+                {
+                    <option value="@z.Id">@z.Code (@z.Name)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Duration (Hours from Now UTC)</label>
+            <input type="number" @bind="_durationHours" min="1" max="72" data-testid="input-silence-hours" />
+        </div>
+        <div>
+            <label>Operator ID</label>
+            <input @bind="_operatorId" data-testid="input-silence-operator" />
+        </div>
+        <div>
+            <label>Reason</label>
+            <input @bind="_reason" data-testid="input-silence-reason" />
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <button @onclick="ApplySilenceAsync" data-testid="btn-apply-silence">Enable Silence Window</button>
+        <button class="btn-secondary" @onclick="ClearSilenceAsync" data-testid="btn-clear-silence">Clear Silence Window</button>
+    </div>
+</div>
+
+<div class="card">
+    <table data-testid="zones-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Thresholds (°C)</th>
+                <th>Capacity</th>
+                <th>Silence Window</th>
+                <th>Active / Critical Alerts</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var z in _zones)
+            {
+                <tr data-testid="zone-row-@z.Code">
+                    <td><strong>@z.Code</strong></td>
+                    <td>@z.Name</td>
+                    <td>@z.NormalMinC.ToString("F1")..@z.NormalMaxC.ToString("F1") (Crit ±@z.CriticalOffsetC.ToString("F1"))</td>
+                    <td>@z.OccupiedVials / @z.MaxCapacityVials</td>
+                    <td data-testid="zone-silence-@z.Code">
+                        @if (z.SilenceStartUtc.HasValue && z.SilenceEndUtc.HasValue)
+                        {
+                            <span class="badge badge-warn">Active until @z.SilenceEndUtc.Value.ToString("HH:mm") UTC (@z.SilenceReason)</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-muted">Inactive</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @(z.CriticalAlertCount > 0 ? "badge-crit" : z.ActiveAlertCount > 0 ? "badge-warn" : "badge-ok")">
+                            @z.ActiveAlertCount / @z.CriticalAlertCount crit
+                        </span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<ZoneView> _zones = new();
+    private int _selectedZoneId = 1;
+    private int _durationHours = 2;
+    private string _operatorId = "op-maint";
+    private string _reason = "Defrost cycle maintenance";
+    private string? _feedback;
+    private bool _isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _zones = await OpsSvc.GetZonesAsync();
+        if (_zones.Count > 0) _selectedZoneId = _zones[0].Id;
+    }
+
+    private async Task ApplySilenceAsync()
+    {
+        var now = DateTime.UtcNow.AddMinutes(-5);
+        var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(
+            now, now.AddHours(Math.Max(1, _durationHours)), _reason, _operatorId));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Silence window enabled for {res.Data!.Code}." : res.Err;
+        if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+    }
+
+    private async Task ClearSilenceAsync()
+    {
+        var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(null, null, null, _operatorId));
+        _isError = !res.Ok;
+        _feedback = res.Ok ? $"Silence window cleared for {res.Data!.Code}." : res.Err;
+        if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+    }
+}

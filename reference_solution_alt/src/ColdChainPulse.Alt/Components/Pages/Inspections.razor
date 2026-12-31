@@ -1,0 +1,50 @@
+@page "/inspections"
+@inject AltColdChainRepository InspectionSvc
+
+<PageTitle>Inspections - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Inspection History</h1>
+</div>
+
+<div class="card">
+    <table data-testid="inspections-table">
+        <thead>
+            <tr>
+                <th>Time (UTC)</th>
+                <th>Batch</th>
+                <th>Sensor</th>
+                <th>Temp (°C)</th>
+                <th>Humidity</th>
+                <th>Inspector</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (_result is not null)
+            {
+                @foreach (var r in _result.Items)
+                {
+                    <tr>
+                        <td>@r.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.BatchCode</td>
+                        <td>@r.SensorCode</td>
+                        <td>@r.TemperatureC.ToString("F2")</td>
+                        <td>@r.HumidityPct.ToString("F1")%</td>
+                        <td>@r.Inspector</td>
+                        <td><span class="badge @(r.IsOutOfRange ? "badge-crit" : "badge-ok")">@(r.IsOutOfRange ? "OutOfRange" : "Normal")</span></td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private PagedReadingsView? _result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _result = await InspectionSvc.GetInspectionsAsync(1, 50, null);
+    }
+}

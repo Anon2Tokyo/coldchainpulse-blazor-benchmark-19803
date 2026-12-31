@@ -1,0 +1,43 @@
+@page "/audit"
+@inject ColdChainOperationsService InspectionSvc
+
+<PageTitle>Audit Logs - ColdChainPulse</PageTitle>
+
+<div class="page-header">
+    <h1>Audit Logs</h1>
+</div>
+
+<div class="card">
+    <table data-testid="audit-table">
+        <thead>
+            <tr>
+                <th>Time (UTC)</th>
+                <th>Entity</th>
+                <th>Action</th>
+                <th>Actor</th>
+                <th>Summary</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in _logs)
+            {
+                <tr>
+                    <td>@a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@a.EntityType #@a.EntityId</td>
+                    <td><span class="badge badge-muted">@a.Action</span></td>
+                    <td>@a.Actor</td>
+                    <td>@a.Summary</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<AuditLog> _logs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _logs = await InspectionSvc.GetAuditLogsAsync(100);
+    }
+}
