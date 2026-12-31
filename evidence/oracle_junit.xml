@@ -1,29 +1,29 @@
 <testsuites>
-  <testsuite name="ColdChainPulse.Verifier.Tests.dll" tests="16" skipped="0" failures="0" errors="0" time="1.080963" timestamp="2026-12-31T03:33:05" hostname="ace" id="0" package="ColdChainPulse.Verifier.Tests.dll">
+  <testsuite name="ColdChainPulse.Verifier.Tests.dll" tests="16" skipped="0" failures="0" errors="0" time="1.3703276999999998" timestamp="2026-12-31T04:06:03" hostname="ace" id="0" package="ColdChainPulse.Verifier.Tests.dll">
     <properties />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers" time="0.1425848" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T05_R1_SilenceWindowSuppressesWarningButBypassesCritical" time="0.1427059" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T07_R2_OptimisticConcurrencyLock_ParallelRaceExactlyOneWins" time="0.0706851" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T02_LegacyBatchCreateDuplicateGuardAndQualityReport_Preserved" time="0.0260319" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T04_R1_TieredAlertsAndConsecutiveWarningEscalation" time="0.0247281" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T10_R4_CsvIdempotentImportReplayAndKeyConflict" time="0.0313413" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T01_Legacy14Features_HealthSeedAndReadEndpoints_Preserved" time="0.0746296" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T14_R2_RejectionTransitions_FreezeAndUnfreezeRejections" time="0.0374371" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T16_R5_SignalRZoneGroupAndMultiEventBroadcasts" time="0.2089328" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T09_R3_TransferGuards_FrozenAndOverCapacityRejected" time="0.0851568" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch" time="0.0408962" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T12_R5_SignalRRealTimeBroadcastAndApiLatency" time="0.0186434" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T13_LegacyAndAlertAck_CapacityOverflowFiltersAndAlertDeactivation" time="0.0724861" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement" time="0.0317948" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T03_LegacyReadingAckAndSensorCalibration_Preserved" time="0.0430346" />
-    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T08_R3_TransactionalZoneTransferAndTraceability" time="0.0298745" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers" time="0.1543314" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T05_R1_SilenceWindowSuppressesWarningButBypassesCritical" time="0.1444383" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T07_R2_OptimisticConcurrencyLock_ParallelRaceExactlyOneWins" time="0.0761582" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T02_LegacyBatchCreateDuplicateGuardAndQualityReport_Preserved" time="0.0289690" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T04_R1_TieredAlertsAndConsecutiveWarningEscalation" time="0.0266875" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T10_R4_CsvIdempotentImportReplayAndKeyConflict" time="0.0335741" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T01_Legacy14Features_HealthSeedAndReadEndpoints_Preserved" time="0.0721263" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T14_R2_RejectionTransitions_FreezeAndUnfreezeRejections" time="0.0344083" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T16_R5_SignalRZoneGroupAndMultiEventBroadcasts" time="0.3736877" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T09_R3_TransferGuards_FrozenAndOverCapacityRejected" time="0.0829584" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch" time="0.0392312" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T12_R5_SignalRRealTimeBroadcastAndApiLatency" time="0.1187265" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T13_LegacyAndAlertAck_CapacityOverflowFiltersAndAlertDeactivation" time="0.0807186" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement" time="0.0343315" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T03_LegacyReadingAckAndSensorCalibration_Preserved" time="0.0392036" />
+    <testcase classname="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T08_R3_TransactionalZoneTransferAndTraceability" time="0.0307771" />
     <system-out>
 Test Framework Informational Messages:
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
 [xUnit.net 00:00:00.05]   Discovering: ColdChainPulse.Verifier.Tests
-[xUnit.net 00:00:00.08]   Discovered:  ColdChainPulse.Verifier.Tests
-[xUnit.net 00:00:00.08]   Starting:    ColdChainPulse.Verifier.Tests
-[xUnit.net 00:00:01.21]   Finished:    ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:00.07]   Discovered:  ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:00.07]   Starting:    ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:01.50]   Finished:    ColdChainPulse.Verifier.Tests
 </system-out>
     <system-err></system-err>
   </testsuite>

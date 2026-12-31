@@ -2,9 +2,9 @@
   "task_id": 19803,
   "project": "ColdChainPulse",
   "stack": ".NET 8 + Blazor Server + EF Core + SQLite + SignalR",
-  "generated_at_utc": "2026-12-31T03:34:13.086003+00:00",
+  "generated_at_utc": "2026-12-31T04:07:26.796538+00:00",
   "file_count": 100,
-  "repository_fingerprint_sha256": "9dcf6f3034ba0fcb40c6f5476613aa8b03b8b1982da56fc94c94bb60ded7effd",
+  "repository_fingerprint_sha256": "a37261b25bef55b6de6ed7b892d8fdd57ff27be6d861231ff018fc286dbd86ea",
   "files": [
     {
       "path": ".dockerignore",
@@ -38,8 +38,8 @@
     },
     {
       "path": "TASK.md",
-      "sha256": "bcfe2469e55111f9b626e2f5cd17db00b7c2ce8e535008927ede780c45df6e2e",
-      "bytes": 11839
+      "sha256": "0bb4d4460802a48a5ce7d7db04c3f7b9d8c04a375979932bb6145cc0ae8066a8",
+      "bytes": 11893
     },
     {
       "path": "docker-compose.yml",
@@ -48,43 +48,43 @@
     },
     {
       "path": "evidence/alt_solution_pass_report.json",
-      "sha256": "6b8ca66a43381c74c3e117c3a61ba97528744e581719e7047e1778082cfb105b",
+      "sha256": "e3446c43ed5301686aea47443d0bf6b2ca461658cb88176f0b3dbe08704f3301",
       "bytes": 3768
     },
     {
       "path": "evidence/baseline_fail_report.json",
-      "sha256": "bda08bd8e3d796214ec96143c339d92670a6a66b17a0b49d7a79e490d016fe3c",
-      "bytes": 3801
+      "sha256": "31dee5c5c3972d52db225749a0f9062c09d41190189fc82071a2da173b005368",
+      "bytes": 3832
     },
     {
       "path": "evidence/meta_validation_report.json",
-      "sha256": "10fecb3485f37a8cf3e84a013f6fe9339627ca8b04c1dc543f34289949de342e",
-      "bytes": 2247
+      "sha256": "c4f4376e73667ea6480f2bb1c0d3e7e751de79f33ef8ec9ce1c50aa9f22560e3",
+      "bytes": 2185
     },
     {
       "path": "evidence/oracle_junit.xml",
-      "sha256": "7640200016613c444ad4f4a41a2a1049b453e3a4b64c222226825ace037c9aef",
-      "bytes": 3355
+      "sha256": "8cd7ff66275ddc4898493405558a2e1f363e8483e3170cccf67342759de746e0",
+      "bytes": 3365
     },
     {
       "path": "evidence/oracle_pass_report.json",
-      "sha256": "5bfc5426b643f509136ab02fc3ec6400de223d83c4c19dbf67d1125bde4dd932",
+      "sha256": "6ace42ab969cc67abe3a893d435f93256887465313447f2064c851f11e9955c0",
       "bytes": 3794
     },
     {
       "path": "evidence/playwright_report.json",
-      "sha256": "7c7034b50144f790aa0a85d30d74d576d3f496b7e2f3046cb3f28a6cbc8b6a2d",
+      "sha256": "af14db97819f810f884347adff2fef549c63c0a06660b71d6c53f354a48a3647",
       "bytes": 1491
     },
     {
       "path": "evidence/repro_startup_3x.log",
-      "sha256": "2e3d53498437db894416ffb68ee84a77a433a09444d611aea2e08e8324901872",
+      "sha256": "da6b521da75c7c1597a87447b007937900ab70b29f56f6431f4f15d3fd7b4629",
       "bytes": 1373
     },
     {
       "path": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
-      "sha256": "14aa5363a5498bf4c80e55f4a1c5a3173486325f7f3c667a87bedddefd7ac7e4",
-      "bytes": 1216
+      "sha256": "c2f2e532053c8dd8d11d15016cb8503ce5904eac50836ebfe2646695eb893921",
+      "bytes": 680
     },
     {
       "path": "negative_samples/neg_02_r2_sod_bypass.diff",
@@ -198,8 +198,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Domain/Dtos.cs",
-      "sha256": "b3b9944917f350756e5196309d31ffb4723c80a7e66f95fdcc4b002eaa5f8dd5",
-      "bytes": 5380
+      "sha256": "36901286ec2f7e20ff6c573b383ac3b6391e0792bde9570acc4631f0b96084e5",
+      "bytes": 5388
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Domain/Models.cs",
@@ -208,8 +208,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Endpoints/ApiEndpoints.cs",
-      "sha256": "fc1c97abe9922af4624e74fdda4f40e732397a09e0bef9420dcac44336aa3141",
-      "bytes": 8382
+      "sha256": "1374468096033b9466dc2e6a33ceb2bcfa57a50be36d7132482f46c2ae77961d",
+      "bytes": 8675
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs",
@@ -223,8 +223,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs",
-      "sha256": "c15ad09750d48b45d24c6d5bdc8a0aa0839a96059335d2a053a7c6f5aa69e4da",
-      "bytes": 53307
+      "sha256": "dc32655c5b2aa067c37885716720690d1f7b002b021d0817d6a6525f288730ab",
+      "bytes": 53740
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs",
@@ -318,13 +318,13 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltColdChainRepository.cs",
-      "sha256": "6a70de16e1f727b28368ea134808768ad541d8fc87c075ea4320b655e6579f1f",
-      "bytes": 61833
+      "sha256": "176fe8d3702c146b7192dc02ff737e674b04f4fa71b7198d7c3aadd6f0082de5",
+      "bytes": 61963
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltDtos.cs",
-      "sha256": "f8409e62ade6d3391e09279a27d84e72eea781c3b39e3981d6d381cc642585df",
-      "bytes": 4572
+      "sha256": "3e6b9262402e6271119122b1eb8b11b715152878e5b5e762d1d609d91099969d",
+      "bytes": 4580
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/SignalREventPump.cs",
@@ -338,8 +338,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Program.cs",
-      "sha256": "3bb9da392c7cca790ab65fa74a918a43f583681c5a2943a553d5cd2faa2a7659",
-      "bytes": 7355
+      "sha256": "4490e24fa30297468012e44314e1508e5736d400e96766aa5f6a08e34aa4a036",
+      "bytes": 7579
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/wwwroot/app.css",
@@ -363,8 +363,8 @@
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/BlackBoxVerificationTests.cs",
-      "sha256": "0c32427ce3c472ab629728d66b23a660f3b2bf7d0822eceaa2c34bc78518120d",
-      "bytes": 42163
+      "sha256": "84db62ef0d12373280b159bc4246ec37bfce22edf1f22cb5c8d5add4c4ca73c6",
+      "bytes": 46672
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj",
@@ -383,8 +383,8 @@
     },
     {
       "path": "verifier/playwright_verify.py",
-      "sha256": "50f0fe61b7e0764a9a884f8473fde032bd954ed6ca5be2034fac3003b6631d59",
-      "bytes": 10599
+      "sha256": "a9ddc47868adc5442867fbff49dd16bd4827eea744381bb2bcf6191c14ba4929",
+      "bytes": 10790
     },
     {
       "path": "verifier/run_verifier.sh",

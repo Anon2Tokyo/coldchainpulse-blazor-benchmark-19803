@@ -1,5 +1,5 @@
 === ColdChainPulse 3x Offline Cold-Start Reproducibility Check ===
-Date UTC: 2026-12-31T03:32:12Z
+Date UTC: 2026-12-31T04:05:19Z
 dotnet --version: 8.0.428
 SEED: 42
 [Build] Publishing workspace (Release, TreatWarningsAsErrors=true)...

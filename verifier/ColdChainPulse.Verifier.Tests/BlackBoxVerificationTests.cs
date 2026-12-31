@@ -238,11 +238,12 @@ public sealed class BlackBoxVerificationTests : IDisposable
         {
             int batchId = await CreateFreshBatchAsync(2, 100);
 
-            // Warning inside silence window (-13.0 C) -> SuppressedBySilence=true, IsActive=false
+            // Warning inside silence window (-13.0 C) using non-UTC +08:00 offset -> must normalize to UTC and suppress
+            var nonUtcInside = new DateTimeOffset(winStart.AddHours(1), TimeSpan.Zero).ToOffset(TimeSpan.FromHours(8)).ToString("O");
             var (ws, wr) = await PostJsonAsync($"/api/batches/{batchId}/readings", new
             {
                 sensorId = 3, temperatureC = -13.0, humidityPct = 40.0, inspector = "op-maint",
-                notes = "Defrost warm blip", recordedAtUtc = winStart.AddHours(1)
+                notes = "Defrost warm blip (+08:00)", recordedAtUtc = nonUtcInside
             });
             Assert.Equal(HttpStatusCode.Created, ws);
             Assert.Equal("Warning", wr.GetProperty("severity").GetString());
@@ -272,7 +273,7 @@ public sealed class BlackBoxVerificationTests : IDisposable
         {
             var (clrS, _) = await PutJsonAsync("/api/zones/2/silence-window", new
             {
-                silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = "op-maint"
+                silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = (string?)null
             });
             Assert.Equal(HttpStatusCode.OK, clrS);
         }
@@ -686,6 +687,30 @@ public sealed class BlackBoxVerificationTests : IDisposable
             sensorId = 6, temperatureC = 5.0, humidityPct = 120.0, inspector = "op-val", notes = "Bad humidity"
         });
         Assert.Equal(HttpStatusCode.BadRequest, badHumS);
+        using (var nanReq = new HttpRequestMessage(HttpMethod.Post, $"/api/batches/{bId}/readings"))
+        {
+            nanReq.Content = new StringContent("{\"sensorId\":6,\"temperatureC\":\"NaN\",\"humidityPct\":40.0,\"inspector\":\"op-val\"}", System.Text.Encoding.UTF8, "application/json");
+            var nanResp = await _http.SendAsync(nanReq);
+            Assert.Equal(HttpStatusCode.BadRequest, nanResp.StatusCode);
+        }
+        using (var infReq = new HttpRequestMessage(HttpMethod.Post, $"/api/batches/{bId}/readings"))
+        {
+            infReq.Content = new StringContent("{\"sensorId\":6,\"temperatureC\":5.0,\"humidityPct\":\"Infinity\",\"inspector\":\"op-val\"}", System.Text.Encoding.UTF8, "application/json");
+            var infResp = await _http.SendAsync(infReq);
+            Assert.Equal(HttpStatusCode.BadRequest, infResp.StatusCode);
+        }
+
+        // Pagination integer overflow guard: page=int.MaxValue must return empty page, never wrap to page 1
+        var overflowPage = await GetJsonAsync("/api/inspections?page=2147483647&pageSize=100");
+        Assert.Equal(0, overflowPage.GetProperty("items").GetArrayLength());
+
+        // Case-insensitive BatchCode duplicate must be rejected (409), preventing CSV dictionary collision
+        var (caseDupS, _) = await PostJsonAsync("/api/batches", new
+        {
+            batchCode = "vac-2026-001", vaccineName = "CaseDup", manufacturer = "QA", zoneId = 3, vialCount = 10,
+            expiryDateUtc = DateTime.UtcNow.AddDays(90), operatorId = "op-val"
+        });
+        Assert.Equal(HttpStatusCode.Conflict, caseDupS);
 
         // Acking an out-of-range reading MUST deactivate its linked active alert
         var (rS, rData) = await PostJsonAsync($"/api/batches/{bId}/readings", new
@@ -776,6 +801,15 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, resp2.StatusCode);
         Assert.True(body2.GetProperty("idempotentReplay").GetBoolean());
         Assert.Equal(body1.GetProperty("contentHash").GetString(), body2.GetProperty("contentHash").GetString());
+
+        // Malformed JSON body MUST return 400 (never 500)
+        using (var badJsonReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv"))
+        {
+            badJsonReq.Headers.Add("Idempotency-Key", $"idem-badjson-{UniqueSuffix()}");
+            badJsonReq.Content = new StringContent("{bad json", System.Text.Encoding.UTF8, "application/json");
+            var badJsonResp = await _http.SendAsync(badJsonReq);
+            Assert.Equal(HttpStatusCode.BadRequest, badJsonResp.StatusCode);
+        }
     }
 
     [Fact]
@@ -783,14 +817,21 @@ public sealed class BlackBoxVerificationTests : IDisposable
     {
         var globalEvents = new ConcurrentQueue<JsonElement>();
         var zoneEvents = new ConcurrentQueue<JsonElement>();
+        var otherZoneEvents = new ConcurrentQueue<JsonElement>();
         await using var hub = new HubConnectionBuilder()
+            .WithUrl($"{_baseUrl}/hubs/coldchain")
+            .Build();
+        await using var hubOther = new HubConnectionBuilder()
             .WithUrl($"{_baseUrl}/hubs/coldchain")
             .Build();
 
         hub.On<JsonElement>("ColdChainEvent", evt => globalEvents.Enqueue(evt.Clone()));
         hub.On<JsonElement>("ZoneEvent", evt => zoneEvents.Enqueue(evt.Clone()));
+        hubOther.On<JsonElement>("ZoneEvent", evt => otherZoneEvents.Enqueue(evt.Clone()));
         await hub.StartAsync();
+        await hubOther.StartAsync();
         await hub.InvokeAsync("JoinZone", 3);
+        await hubOther.InvokeAsync("JoinZone", 1);
 
         int batchId = await CreateFreshBatchAsync(3, 80);
 
@@ -843,7 +884,37 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.True(sawTransfer, "Did not receive BatchTransferred ColdChainEvent.");
         Assert.True(sawCsv, "Did not receive CsvImportCompleted ColdChainEvent.");
         Assert.True(sawZoneEvent, "Did not receive ZoneEvent for joined Zone 3.");
+        // Group isolation: hubOther (joined only to Zone 1) must NOT receive Zone 3's ZoneEvent
+        Assert.DoesNotContain(otherZoneEvents, zev =>
+            zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3);
 
+        // LeaveZone(3): subsequent Zone 3 write must arrive on ColdChainEvent (causal barrier) but NOT on ZoneEvent
         await hub.InvokeAsync("LeaveZone", 3);
+        while (zoneEvents.TryDequeue(out _)) { }
+        int postLeaveBatchId = await CreateFreshBatchAsync(3, 20);
+        await PostJsonAsync($"/api/batches/{postLeaveBatchId}/readings", new
+        {
+            sensorId = 6, temperatureC = 4.8, humidityPct = 41.0, inspector = "op-leave", notes = "After LeaveZone"
+        });
+        var leaveDeadline = DateTime.UtcNow.AddSeconds(5);
+        bool sawPostLeaveGlobal = false;
+        while (DateTime.UtcNow < leaveDeadline && !sawPostLeaveGlobal)
+        {
+            foreach (var ev in globalEvents)
+            {
+                if (ev.TryGetProperty("eventType", out var etp) && etp.GetString() == "ReadingRecorded"
+                    && ev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == postLeaveBatchId)
+                {
+                    sawPostLeaveGlobal = true;
+                    break;
+                }
+            }
+            if (!sawPostLeaveGlobal) await Task.Delay(50);
+        }
+        Assert.True(sawPostLeaveGlobal, "Did not receive post-LeaveZone ReadingRecorded ColdChainEvent.");
+        await Task.Delay(150);
+        Assert.DoesNotContain(zoneEvents, zev =>
+            zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3
+            && zev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == postLeaveBatchId);
     }
 }

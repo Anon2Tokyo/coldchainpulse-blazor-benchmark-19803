@@ -24,7 +24,7 @@ public sealed record UpdateSilenceWindowRequest(
     DateTime? SilenceStartUtc,
     DateTime? SilenceEndUtc,
     string? Reason,
-    string OperatorId
+    string? OperatorId = null
 );
 
 public sealed record BatchSummaryDto(

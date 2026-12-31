@@ -110,7 +110,10 @@ def main():
             )
             # Same-actor self-approval must be rejected and keep status FreezeRequested
             tab_b.click('[data-testid="btn-approve-freeze"]')
-            tab_b.wait_for_selector('[data-testid="detail-feedback"]', timeout=10000)
+            tab_b.wait_for_function(
+                """() => { const t = (document.querySelector('[data-testid="detail-feedback"]')?.textContent || '').toLowerCase(); return t.includes('dual-control') || t.includes('cannot'); }""",
+                timeout=10000
+            )
             sod_fb = tab_b.locator('[data-testid="detail-feedback"]').inner_text()
             cur_status = tab_b.locator('[data-testid="batch-status"]').inner_text().strip()
             record(

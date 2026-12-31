@@ -67,7 +67,7 @@ public sealed class AltColdChainRepository
 
     public async Task<(bool Ok, int Code, string? Err, ZoneView? Data)> UpdateSilenceWindowAsync(int zoneId, SilenceWindowInput req, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(req.OperatorId)) return (false, 400, "OperatorId is required.", null);
+        var actor = string.IsNullOrWhiteSpace(req.OperatorId) ? "system" : req.OperatorId.Trim();
         if (req.SilenceStartUtc.HasValue != req.SilenceEndUtc.HasValue) return (false, 400, "Both SilenceStartUtc and SilenceEndUtc must be set or both null.", null);
         DateTime? normStart = req.SilenceStartUtc.HasValue ? NormalizeUtc(req.SilenceStartUtc.Value) : null;
         DateTime? normEnd = req.SilenceEndUtc.HasValue ? NormalizeUtc(req.SilenceEndUtc.Value) : null;
@@ -102,7 +102,7 @@ public sealed class AltColdChainRepository
             await upd.ExecuteNonQueryAsync(ct);
 
             summary = start is not null ? $"Configured silence window on {zoneCode}: {reason}" : $"Cleared silence window on {zoneCode}";
-            await InsertAuditAsync(conn, tx, "StorageZone", zoneId.ToString(), "SilenceWindowUpdated", req.OperatorId.Trim(), summary, ct);
+            await InsertAuditAsync(conn, tx, "StorageZone", zoneId.ToString(), "SilenceWindowUpdated", actor, summary, ct);
             await tx.CommitAsync(ct);
         }
         finally { _writeLock.Release(); }
@@ -281,7 +281,7 @@ public sealed class AltColdChainRepository
             await using (var dup = conn.CreateCommand())
             {
                 dup.Transaction = tx;
-                dup.CommandText = "SELECT COUNT(*) FROM VaccineBatches WHERE BatchCode=@c;";
+                dup.CommandText = "SELECT COUNT(*) FROM VaccineBatches WHERE LOWER(BatchCode)=LOWER(@c);";
                 dup.Parameters.AddWithValue("@c", code);
                 if (Convert.ToInt32(await dup.ExecuteScalarAsync(ct)) > 0) return (false, 409, $"BatchCode '{code}' already exists.", null);
             }
@@ -913,8 +913,10 @@ public sealed class AltColdChainRepository
             JOIN SensorDevices s ON s.Id = tr.SensorId
             {where} ORDER BY tr.RecordedAtUtc DESC, tr.Id DESC LIMIT @lim OFFSET @off;
             """;
+        long offset = (long)(page - 1) * pageSize;
+        if (offset >= total) return new PagedReadingsView(page, pageSize, total, new List<ReadingView>());
         cmd.Parameters.AddWithValue("@lim", pageSize);
-        cmd.Parameters.AddWithValue("@off", (page - 1) * pageSize);
+        cmd.Parameters.AddWithValue("@off", offset);
 
         var items = new List<ReadingView>();
         await using var r = await cmd.ExecuteReaderAsync(ct);

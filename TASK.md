@@ -87,14 +87,14 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
   - First submission: returns `201 Created`, `idempotentReplay: false`.
   - Repeat submission with identical `Idempotency-Key` and `contentHash`: returns `200 OK`, `idempotentReplay: true`, inserting **zero duplicate readings and zero duplicate alerts**.
   - Repeat submission with identical `Idempotency-Key` and **different** `contentHash`: returns `409 Conflict`.
-- Response JSON schema: `{ "importId", "idempotencyKey", "contentHash", "idempotentReplay", "totalRows", "importedRows", "failedRows", "alertsGenerated", "suppressedAlerts", "errors": [{ "rowNumber", "error" }] }`.
+- Response JSON schema: `{ "importJobId", "idempotencyKey", "contentHash", "idempotentReplay", "totalRows", "importedRows", "failedRows", "alertsGenerated", "suppressedAlerts", "errors": [{ "rowNumber", "error" }] }`.
 - Row-level validation preserves 1-based physical line numbers (`rowNumber`) even when blank lines exist, rejects non-finite temperatures/humidities (`NaN`, `Infinity`), imports valid rows atomically, invokes **R1 tiered alert + silence window evaluation** per row, and tags readings on `Frozen` batches with `recordedWhileFrozen = true`.
 - Blazor UI (`/imports`): Provide `input-import-key`, `textarea-import-csv`, `btn-submit-import`, `import-result-card` (indicating `"Fresh Import"` on first submit and `"Idempotent Replay"` on repeat submit).
 
 ### R5 — SignalR Real-Time Incremental Refresh
 - Expose SignalR Hub at `/hubs/coldchain` supporting `JoinZone(int zoneId)` / `LeaveZone(int zoneId)`:
   - Broadcast `ColdChainEvent` to all clients on every R1/R2/R3/R4 write commit, and broadcast `ZoneEvent` to clients joined to the affected zone group (`zone-{zoneId}`).
-  - Event payload JSON schema: `{ "eventType", "batchId", "zoneId", "message", "timestampUtc" }`, using canonical `eventType` values: `ReadingRecorded`, `AlertTriggered`, `FreezeRequested`, `FreezeApproved`, `FreezeRejected`, `UnfreezeRequested`, `UnfreezeApproved`, `UnfreezeRejected`, `BatchTransferred`, `CsvImportCompleted`, `SilenceWindowUpdated`.
+  - Event payload JSON schema: `{ "eventType", "batchId", "batchCode", "zoneId", "zoneCode", "rowVersion", "severity", "summary", "timestampUtc" }`, using canonical `eventType` values: `ReadingRecorded`, `AlertTriggered`, `FreezeRequested`, `FreezeApproved`, `FreezeRejected`, `UnfreezeRequested`, `UnfreezeApproved`, `UnfreezeRejected`, `BatchTransferred`, `CsvImportCompleted`, `SilenceWindowUpdated`.
 - Blazor Server pages (`/` and `/batches/{id}`) must subscribe via `HubConnection`, display connection indicator (`data-testid="signalr-status"` reaching `"Live"`), and incrementally update KPIs, status badges, and `data-testid="live-events-list"` (displaying `eventType` such as `FreezeApproved`) **without triggering a full page reload**.
 
 ---

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-31T03:34:13.044203+00:00",
+  "generated_at_utc": "2026-12-31T04:07:12.864776+00:00",
   "baseline_workspace": {
     "exit_code": 1,
     "xunit_passed": 3,
@@ -26,11 +26,10 @@
       "sample": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
       "exit_code": 1,
       "killed": true,
-      "xunit_passed": 13,
-      "xunit_failed": 3,
+      "xunit_passed": 14,
+      "xunit_failed": 2,
       "failed_tests": [
         "T05_R1_SilenceWindowSuppressesWarningButBypassesCritical",
-        "T04_R1_TieredAlertsAndConsecutiveWarningEscalation",
         "T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch"
       ]
     },

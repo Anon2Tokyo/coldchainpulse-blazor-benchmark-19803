@@ -7,7 +7,7 @@ public sealed record ZoneView(
     DateTime? SilenceStartUtc, DateTime? SilenceEndUtc, string? SilenceReason,
     int ActiveAlertCount, int CriticalAlertCount);
 
-public sealed record SilenceWindowInput(DateTime? SilenceStartUtc, DateTime? SilenceEndUtc, string? Reason, string OperatorId);
+public sealed record SilenceWindowInput(DateTime? SilenceStartUtc, DateTime? SilenceEndUtc, string? Reason, string? OperatorId = null);
 
 public sealed record BatchSummaryView(
     int Id, string BatchCode, string VaccineName, string Manufacturer,

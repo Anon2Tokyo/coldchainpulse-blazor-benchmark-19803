@@ -46,7 +46,15 @@ api.MapPost("/imports/readings-csv", async (HttpRequest httpReq, AltColdChainRep
     string op = httpReq.Headers["X-Operator-Id"].FirstOrDefault() ?? "csv-importer";
     if (httpReq.ContentType?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true)
     {
-        var body = await httpReq.ReadFromJsonAsync<CsvReqInput>(ct);
+        CsvReqInput? body;
+        try
+        {
+            body = await httpReq.ReadFromJsonAsync<CsvReqInput>(ct);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return Results.Json(new { error = "Malformed JSON request body." }, statusCode: 400);
+        }
         csv = body?.CsvContent ?? "";
         if (!string.IsNullOrWhiteSpace(body?.OperatorId)) op = body.OperatorId!;
     }

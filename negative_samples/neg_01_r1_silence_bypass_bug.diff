@@ -1,16 +1,5 @@
---- a/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs	2026-12-31 02:34:37.451355755 +0000
-+++ b/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs	2026-12-31 02:34:37.451355755 +0000
-@@ -45,8 +45,8 @@
-         if (!isDirectCritical && (string.Equals(previousReadingSeverity, "Warning", StringComparison.OrdinalIgnoreCase)
-             || string.Equals(previousReadingSeverity, "Critical", StringComparison.OrdinalIgnoreCase)))
-         {
--            severity = "Critical";
--            escalated = true;
-+            severity = "Warning";
-+            escalated = false;
-         }
- 
-         bool inSilenceWindow = zone.SilenceStartUtc.HasValue
+--- a/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs
++++ b/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs
 @@ -60,18 +60,8 @@
  
          if (inSilenceWindow)

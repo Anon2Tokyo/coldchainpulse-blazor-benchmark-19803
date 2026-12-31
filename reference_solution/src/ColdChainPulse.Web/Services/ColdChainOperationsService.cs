@@ -78,8 +78,7 @@ public sealed class ColdChainOperationsService
         int zoneId, UpdateSilenceWindowRequest req, CancellationToken ct = default)
     {
         await using var _db = await _dbFactory.CreateDbContextAsync(ct);
-        if (string.IsNullOrWhiteSpace(req.OperatorId))
-            return (false, 400, "OperatorId is required.", null);
+        var actor = string.IsNullOrWhiteSpace(req.OperatorId) ? "system" : req.OperatorId.Trim();
 
         if ((req.SilenceStartUtc.HasValue && !req.SilenceEndUtc.HasValue) ||
             (!req.SilenceStartUtc.HasValue && req.SilenceEndUtc.HasValue))
@@ -110,7 +109,7 @@ public sealed class ColdChainOperationsService
                 EntityType = "StorageZone",
                 EntityId = zone.Id.ToString(),
                 Action = "SilenceWindowUpdated",
-                Actor = req.OperatorId.Trim(),
+                Actor = actor,
                 Summary = summary,
                 CreatedAtUtc = DateTime.UtcNow
             });
@@ -246,7 +245,8 @@ public sealed class ColdChainOperationsService
             if (zone is null) return (false, 404, "Storage zone not found.", null);
 
             var code = req.BatchCode.Trim();
-            if (await _db.VaccineBatches.AnyAsync(b => b.BatchCode == code, ct))
+            var codeLower = code.ToLowerInvariant();
+            if (await _db.VaccineBatches.AnyAsync(b => b.BatchCode.ToLower() == codeLower, ct))
                 return (false, 409, $"BatchCode '{code}' already exists.", null);
 
             long occupied = zone.Batches.Sum(b => (long)b.VialCount);
@@ -868,8 +868,12 @@ public sealed class ColdChainOperationsService
             if (!header.StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
                 return (false, 400, "Invalid CSV header. Expected: batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector", null);
 
-            var batchesByCode = await _db.VaccineBatches.Include(b => b.Zone).ToDictionaryAsync(b => b.BatchCode, StringComparer.OrdinalIgnoreCase, ct);
-            var sensorsByCode = await _db.SensorDevices.ToDictionaryAsync(s => s.SensorCode, StringComparer.OrdinalIgnoreCase, ct);
+            var batchesByCode = new Dictionary<string, VaccineBatch>(StringComparer.OrdinalIgnoreCase);
+            foreach (var b in await _db.VaccineBatches.Include(b => b.Zone).OrderBy(b => b.Id).ToListAsync(ct))
+                batchesByCode.TryAdd(b.BatchCode, b);
+            var sensorsByCode = new Dictionary<string, SensorDevice>(StringComparer.OrdinalIgnoreCase);
+            foreach (var sd in await _db.SensorDevices.OrderBy(sd => sd.Id).ToListAsync(ct))
+                sensorsByCode.TryAdd(sd.SensorCode, sd);
 
             var errors = new List<CsvRowErrorDto>();
             int totalRows = nonEmptyDataRows;
@@ -1049,10 +1053,13 @@ public sealed class ColdChainOperationsService
         if (outOfRangeOnly == true) query = query.Where(r => r.IsOutOfRange);
 
         var total = await query.CountAsync(ct);
+        long offset = (long)(page - 1) * pageSize;
+        if (offset >= total)
+            return new PagedResult<ReadingDto>(page, pageSize, total, new List<ReadingDto>());
         var items = await query
             .OrderByDescending(r => r.RecordedAtUtc)
             .ThenByDescending(r => r.Id)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)offset)
             .Take(pageSize)
             .Select(r => new ReadingDto(
                 r.Id, r.BatchId, r.Batch != null ? r.Batch.BatchCode : "",

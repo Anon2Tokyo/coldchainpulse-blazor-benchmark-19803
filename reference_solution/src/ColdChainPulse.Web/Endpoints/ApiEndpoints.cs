@@ -143,7 +143,15 @@ public static class ApiEndpoints
 
             if (httpReq.ContentType?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true)
             {
-                var body = await httpReq.ReadFromJsonAsync<CsvImportRequest>(ct);
+                CsvImportRequest? body;
+                try
+                {
+                    body = await httpReq.ReadFromJsonAsync<CsvImportRequest>(ct);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return Results.Json(new { error = "Malformed JSON request body." }, statusCode: 400);
+                }
                 csvContent = body?.CsvContent ?? "";
                 if (!string.IsNullOrWhiteSpace(body?.OperatorId)) operatorId = body.OperatorId!;
             }
