@@ -26,11 +26,11 @@
                 @foreach (var r in _result.Items)
                 {
                     <tr>
-                        <td>@r.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
                         <td>@r.BatchCode</td>
                         <td>@r.SensorCode</td>
-                        <td>@r.TemperatureC.ToString("F2")</td>
-                        <td>@r.HumidityPct.ToString("F1")%</td>
+                        <td>@r.TemperatureC.ToString("F2", CultureInfo.InvariantCulture)</td>
+                        <td>@r.HumidityPct.ToString("F1", CultureInfo.InvariantCulture)%</td>
                         <td>@r.Inspector</td>
                         <td><span class="badge @(r.IsOutOfRange ? "badge-crit" : "badge-ok")">@(r.IsOutOfRange ? "OutOfRange" : "Normal")</span></td>
                     </tr>

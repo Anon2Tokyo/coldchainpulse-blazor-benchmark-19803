@@ -51,6 +51,7 @@ public sealed record CsvErrView(int RowNumber, string Error);
 public sealed record CsvImportView(int ImportJobId, string IdempotencyKey, string ContentHash, bool IdempotentReplay, int TotalRows, int ImportedRows, int FailedRows, int AlertsGenerated, int SuppressedAlerts, List<CsvErrView> Errors);
 public sealed record SensorView(int Id, string SensorCode, string Model, int ZoneId, string ZoneCode, string Status, DateTime LastCalibratedUtc, int CalibrationCount);
 public sealed record CalibrationInput(double OffsetC, string Technician, string? Notes);
+public sealed record CalibrationView(int Id, int SensorId, double OffsetC, string Technician, string Notes, DateTime CalibratedAtUtc);
 public sealed record AuditView(int Id, string EntityType, string EntityId, string Action, string Actor, string Summary, DateTime CreatedAtUtc);
 public sealed record PagedReadingsView(int Page, int PageSize, int TotalCount, List<ReadingView> Items);
 public sealed record DashboardView(int TotalZones, int TotalBatches, int ActiveBatches, int FrozenBatches, int PendingFreezeBatches, int TotalSensors, int TotalReadings, int UnacknowledgedOutOfRangeReadings, int ActiveAlerts, int CriticalAlerts, List<ZoneView> Zones);

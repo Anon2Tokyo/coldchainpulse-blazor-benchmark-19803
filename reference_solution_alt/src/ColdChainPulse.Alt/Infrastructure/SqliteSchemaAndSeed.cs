@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace ColdChainPulse.Alt.Infrastructure;
@@ -256,7 +257,7 @@ public static class SqliteSchemaAndSeed
                     acmd.Parameters.AddWithValue("@r", rId);
                     acmd.Parameters.AddWithValue("@sev", sev);
                     acmd.Parameters.AddWithValue("@t", temp);
-                    acmd.Parameters.AddWithValue("@msg", $"Seeded {sev} excursion on {bCode}: {temp:F2}C");
+                    acmd.Parameters.AddWithValue("@msg", string.Create(CultureInfo.InvariantCulture, $"Seeded {sev} excursion on {bCode}: {temp:F2}C"));
                     acmd.Parameters.AddWithValue("@dt", recUtc);
                     await acmd.ExecuteNonQueryAsync();
                 }

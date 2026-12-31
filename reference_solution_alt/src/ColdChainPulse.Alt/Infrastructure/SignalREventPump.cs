@@ -17,8 +17,17 @@ public sealed record EventEnvelope(
 
 public sealed class AltColdChainHub : Hub
 {
-    public Task JoinZone(int zoneId) => Groups.AddToGroupAsync(Context.ConnectionId, $"zone-{zoneId}");
-    public Task LeaveZone(int zoneId) => Groups.RemoveFromGroupAsync(Context.ConnectionId, $"zone-{zoneId}");
+    public Task JoinZone(int zoneId)
+    {
+        if (zoneId <= 0) throw new HubException("zoneId must be positive.");
+        return Groups.AddToGroupAsync(Context.ConnectionId, $"zone-{zoneId}");
+    }
+
+    public Task LeaveZone(int zoneId)
+    {
+        if (zoneId <= 0) throw new HubException("zoneId must be positive.");
+        return Groups.RemoveFromGroupAsync(Context.ConnectionId, $"zone-{zoneId}");
+    }
 }
 
 public sealed class EventBusChannel
@@ -38,11 +47,13 @@ public sealed class SignalREventPumpService : BackgroundService
 {
     private readonly EventBusChannel _bus;
     private readonly IHubContext<AltColdChainHub> _hub;
+    private readonly ILogger<SignalREventPumpService> _logger;
 
-    public SignalREventPumpService(EventBusChannel bus, IHubContext<AltColdChainHub> hub)
+    public SignalREventPumpService(EventBusChannel bus, IHubContext<AltColdChainHub> hub, ILogger<SignalREventPumpService> logger)
     {
         _bus = bus;
         _hub = hub;
+        _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -61,9 +72,9 @@ public sealed class SignalREventPumpService : BackgroundService
             {
                 break;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Keep event pump alive if a transient client/hub send error occurs.
+                _logger.LogWarning(ex, "Failed to dispatch SignalR event {EventType} for zone {ZoneId}", evt.EventType, evt.ZoneId);
             }
         }
     }

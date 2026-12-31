@@ -102,6 +102,53 @@ def phase_write():
         f"Expected 201 fresh text/csv import, got {code}: {imp}"
     )
 
+    # 5. R1 AlertRecords (suppressed warning + bypassed critical inside Zone 2 silence window)
+    code, alert_batch = http_json("POST", "/api/batches", {
+        "batchCode": "VAC-PERSIST-ALERT-997",
+        "vaccineName": "PersistenceAlertVax",
+        "manufacturer": "ColdChainQA",
+        "zoneId": 2,
+        "vialCount": 50,
+        "expiryDateUtc": "2027-10-01T00:00:00Z",
+    })
+    assert code == 201, f"Expected 201 creating alert persistence batch, got {code}: {alert_batch}"
+    alert_batch_id = alert_batch["id"]
+
+    code, warn_r = http_json("POST", f"/api/batches/{alert_batch_id}/readings", {
+        "sensorId": 3,
+        "temperatureC": -13.0,
+        "humidityPct": 40.0,
+        "inspector": "persist-op-alert",
+        "notes": "Persist suppressed warning",
+        "recordedAtUtc": "2027-03-01T01:00:00Z",
+    })
+    assert code == 201, f"Expected 201 posting suppressed warning, got {code}: {warn_r}"
+    warn_reading_id = warn_r["id"]
+
+    code, crit_r = http_json("POST", f"/api/batches/{alert_batch_id}/readings", {
+        "sensorId": 3,
+        "temperatureC": -5.0,
+        "humidityPct": 40.0,
+        "inspector": "persist-op-alert",
+        "notes": "Persist bypassed critical",
+        "recordedAtUtc": "2027-03-01T02:00:00Z",
+    })
+    assert code == 201, f"Expected 201 posting bypassed critical, got {code}: {crit_r}"
+    crit_reading_id = crit_r["id"]
+
+    # 6. SensorCalibrations durability probe
+    code, sensors_before = http_json("GET", "/api/sensors")
+    assert code == 200, f"Expected 200 listing sensors, got {code}: {sensors_before}"
+    s1_before = next(s for s in sensors_before if s["id"] == 1)
+    cal_before_count = s1_before.get("calibrationCount", 0)
+
+    code, cal_res = http_json("POST", "/api/sensors/1/calibrations", {
+        "offsetC": 0.03,
+        "technician": "persist-tech",
+        "notes": "Restart calibration durability probe",
+    })
+    assert code == 201, f"Expected 201 creating sensor calibration, got {code}: {cal_res}"
+
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump({
             "batchId": batch_id,
@@ -109,6 +156,9 @@ def phase_write():
             "idemKey": idem_key,
             "csvBody": csv_body,
             "contentHash": imp["contentHash"],
+            "warnReadingId": warn_reading_id,
+            "critReadingId": crit_reading_id,
+            "calBeforeCount": cal_before_count,
         }, f)
     print(f"[Persistence] WRITE phase OK (R1 silence + R2 batchId={batch_id} v2 + R3 trBatchId={tr_batch_id} + R4 idemKey={idem_key})")
 
@@ -167,7 +217,38 @@ def phase_verify():
     assert replay["idempotentReplay"] is True and replay["contentHash"] == st["contentHash"], (
         f"Unexpected replay payload after restart: {replay}"
     )
-    print(f"[Persistence] VERIFY phase OK (R1 silence + R2 SoD + R3 transfer + R4 Idempotency-Key persisted across restart)")
+
+    # 5. R1 AlertRecords (suppressed warning + bypassed critical) survived restart
+    code, alerts = http_json("GET", "/api/alerts?includeSuppressed=true")
+    assert code == 200 and isinstance(alerts, list), f"Failed to fetch alerts after restart: {code} {alerts}"
+    warn_alert = next((a for a in alerts if a.get("readingId") == st["warnReadingId"]), None)
+    crit_alert = next((a for a in alerts if a.get("readingId") == st["critReadingId"]), None)
+    assert warn_alert is not None and warn_alert.get("suppressedBySilence") is True and warn_alert.get("silenceBypassed") is False and warn_alert.get("severity") == "Warning", (
+        f"Suppressed warning alert lost or mutated after restart: {warn_alert}"
+    )
+    assert crit_alert is not None and crit_alert.get("suppressedBySilence") is False and crit_alert.get("silenceBypassed") is True and crit_alert.get("severity") == "Critical", (
+        f"Bypassed critical alert lost or mutated after restart: {crit_alert}"
+    )
+
+    # 6. SensorCalibrations survived restart
+    code, sensors_after = http_json("GET", "/api/sensors")
+    assert code == 200 and isinstance(sensors_after, list), f"Failed to fetch sensors after restart: {code} {sensors_after}"
+    s1_after = next(s for s in sensors_after if s["id"] == 1)
+    assert s1_after.get("calibrationCount", 0) >= st["calBeforeCount"] + 1, (
+        f"Sensor calibration lost after restart: before={st['calBeforeCount']}, after={s1_after.get('calibrationCount')}"
+    )
+
+    # 7. AuditLogs survived restart
+    code, logs = http_json("GET", "/api/audit-logs?limit=50")
+    assert code == 200 and isinstance(logs, list) and len(logs) >= 1, (
+        f"Audit logs missing after restart: {code} {logs}"
+    )
+    assert any(
+        "persist-op-1" in (a.get("actor") or "") or "Persist-Probe" in (a.get("details") or "")
+        for a in logs
+    ), f"Expected write-phase audit log entry (persist-op-1 / Persist-Probe) after restart, got: {logs[:10]}"
+
+    print(f"[Persistence] VERIFY phase OK (R1 silence + R2 SoD + R3 transfer + R4 Idempotency-Key + R1 AlertRecords + SensorCalibrations + AuditLogs persisted across restart)")
 
 
 def main():

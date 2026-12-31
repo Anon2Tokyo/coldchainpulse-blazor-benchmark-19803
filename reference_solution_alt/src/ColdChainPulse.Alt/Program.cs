@@ -10,6 +10,7 @@ builder.Services.AddSingleton<EventBusChannel>();
 builder.Services.AddHostedService<SignalREventPumpService>();
 builder.Services.AddSingleton(sp => new AltColdChainRepository(connStr, sp.GetRequiredService<EventBusChannel>()));
 builder.Services.AddSignalR();
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var app = builder.Build();
@@ -17,6 +18,23 @@ var app = builder.Build();
 var seedStr = Environment.GetEnvironmentVariable("SEED");
 int seed = int.TryParse(seedStr, out var parsed) ? parsed : 42;
 await SqliteSchemaAndSeed.EnsureReadyAsync(connStr, seed);
+
+app.Use(async (ctx, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (BadHttpRequestException)
+    {
+        if (!ctx.Response.HasStarted)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.WriteAsJsonAsync(new { error = "Invalid request payload." });
+        }
+    }
+});
 
 app.UseStaticFiles();
 app.UseAntiforgery();
@@ -41,7 +59,9 @@ api.MapPost("/batches/{id:int}/transfer", async (int id, TransferInput req, AltC
 api.MapGet("/batches/{id:int}/transfers", async (int id, AltColdChainRepository r, CancellationToken ct) => (await r.GetBatchTransfersAsync(id, ct)) is { } list ? Results.Ok(list) : Results.NotFound(new { error = "Batch not found" }));
 api.MapPost("/imports/readings-csv", async (HttpRequest httpReq, AltColdChainRepository r, CancellationToken ct) =>
 {
-    var key = httpReq.Headers["Idempotency-Key"].FirstOrDefault() ?? "";
+    var keyValues = httpReq.Headers["Idempotency-Key"];
+    if (keyValues.Count > 1) return Results.Json(new { error = "Duplicate Idempotency-Key headers are not allowed." }, statusCode: 400);
+    var key = keyValues.FirstOrDefault() ?? "";
     string csv;
     string op = httpReq.Headers["X-Operator-Id"].FirstOrDefault() ?? "csv-importer";
     if (httpReq.ContentType?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true)
@@ -69,7 +89,7 @@ api.MapPost("/imports/readings-csv", async (HttpRequest httpReq, AltColdChainRep
 api.MapGet("/dashboard/summary", async (AltColdChainRepository r, CancellationToken ct) => Results.Ok(await r.GetDashboardAsync(ct)));
 api.MapGet("/inspections", async (int? page, int? pageSize, bool? outOfRangeOnly, AltColdChainRepository r, CancellationToken ct) => Results.Ok(await r.GetInspectionsAsync(page ?? 1, pageSize ?? 20, outOfRangeOnly, ct)));
 api.MapGet("/sensors", async (AltColdChainRepository r, CancellationToken ct) => Results.Ok(await r.GetSensorsAsync(ct)));
-api.MapPost("/sensors/{id:int}/calibrations", async (int id, CalibrationInput req, AltColdChainRepository r, CancellationToken ct) => { var (ok, c, e, d) = await r.AddCalibrationAsync(id, req, ct); return ok ? Results.Created($"/api/sensors/{id}/calibrations", d) : Results.Json(new { error = e }, statusCode: c); });
+api.MapPost("/sensors/{id:int}/calibrations", async (int id, CalibrationInput req, AltColdChainRepository r, CancellationToken ct) => { var (ok, c, e, d) = await r.AddCalibrationAsync(id, req, ct); return ok ? Results.Created($"/api/sensors/{id}/calibrations/{d!.Id}", d) : Results.Json(new { error = e }, statusCode: c); });
 api.MapGet("/audit-logs", async (int? limit, AltColdChainRepository r, CancellationToken ct) => Results.Ok(await r.GetAuditLogsAsync(limit ?? 100, ct)));
 api.MapGet("/batches/{id:int}/report", async (int id, AltColdChainRepository r, CancellationToken ct) => (await r.GetBatchReportAsync(id, ct)) is { } rp ? Results.Ok(rp) : Results.NotFound(new { error = "Batch not found" }));
 

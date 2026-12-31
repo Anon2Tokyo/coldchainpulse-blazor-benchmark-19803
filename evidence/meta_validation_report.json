@@ -1,83 +1,72 @@
 {
-  "generated_at_utc": "2026-12-31T04:07:12.864776+00:00",
+  "generated_at_utc": "2026-12-31T06:03:10.033294+00:00",
+  "seed": 42,
   "baseline_workspace": {
-    "exit_code": 1,
-    "xunit_passed": 3,
-    "xunit_failed": 13,
-    "expected_fail": true,
-    "ok": true
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "passed": 3,
+    "failed": 13,
+    "total": 16
   },
   "reference_solution": {
-    "exit_code": 0,
-    "xunit_passed": 16,
-    "xunit_total": 16,
-    "playwright_passed": true,
-    "ok": true
+    "expected": "PASS",
+    "actual": "PASS",
+    "xunit": {
+      "passed": 16,
+      "failed": 0,
+      "total": 16
+    },
+    "playwright_checks_passed": 10,
+    "persistence_domains_passed": 7
   },
   "reference_solution_alt": {
-    "exit_code": 0,
-    "xunit_passed": 16,
-    "xunit_total": 16,
-    "playwright_passed": true,
-    "ok": true
+    "expected": "PASS",
+    "actual": "PASS",
+    "xunit": {
+      "passed": 16,
+      "failed": 0,
+      "total": 16
+    },
+    "playwright_checks_passed": 10,
+    "persistence_domains_passed": 7
   },
   "negative_samples": [
     {
-      "sample": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
-      "exit_code": 1,
+      "sample": "neg_01_r1_silence_bypass_bug.diff",
       "killed": true,
-      "xunit_passed": 14,
-      "xunit_failed": 2,
-      "failed_tests": [
-        "T05_R1_SilenceWindowSuppressesWarningButBypassesCritical",
-        "T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch"
-      ]
+      "passed": 14,
+      "failed": 2,
+      "total": 16
     },
     {
-      "sample": "negative_samples/neg_02_r2_sod_bypass.diff",
-      "exit_code": 1,
+      "sample": "neg_02_r2_sod_bypass.diff",
       "killed": true,
-      "xunit_passed": 15,
-      "xunit_failed": 1,
-      "failed_tests": [
-        "T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement"
-      ]
+      "passed": 15,
+      "failed": 1,
+      "total": 16
     },
     {
-      "sample": "negative_samples/neg_03_r3_frozen_transfer_guard_bypass.diff",
-      "exit_code": 1,
+      "sample": "neg_03_r3_frozen_transfer_guard_bypass.diff",
       "killed": true,
-      "xunit_passed": 15,
-      "xunit_failed": 1,
-      "failed_tests": [
-        "T09_R3_TransferGuards_FrozenAndOverCapacityRejected"
-      ]
+      "passed": 15,
+      "failed": 1,
+      "total": 16
     },
     {
-      "sample": "negative_samples/neg_04_r4_csv_non_idempotent.diff",
-      "exit_code": 1,
+      "sample": "neg_04_r4_csv_non_idempotent.diff",
       "killed": true,
-      "xunit_passed": 14,
-      "xunit_failed": 2,
-      "failed_tests": [
-        "T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers",
-        "T10_R4_CsvIdempotentImportReplayAndKeyConflict"
-      ]
+      "passed": 14,
+      "failed": 2,
+      "total": 16
     },
     {
-      "sample": "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff",
-      "exit_code": 1,
+      "sample": "neg_05_r5_signalr_no_broadcast_stub.diff",
       "killed": true,
-      "xunit_passed": 14,
-      "xunit_failed": 2,
-      "failed_tests": [
-        "T16_R5_SignalRZoneGroupAndMultiEventBroadcasts",
-        "T12_R5_SignalRRealTimeBroadcastAndApiLatency"
-      ]
+      "passed": 14,
+      "failed": 2,
+      "total": 16
     }
   ],
-  "negative_killed": 5,
-  "negative_total": 5,
   "negative_kill_rate": 1.0,
-  "all_gates_passed": true
+  "meta_validation_passed": true
 }

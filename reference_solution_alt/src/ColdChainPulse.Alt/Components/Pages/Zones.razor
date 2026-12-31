@@ -61,12 +61,12 @@
                 <tr data-testid="zone-row-@z.Code">
                     <td><strong>@z.Code</strong></td>
                     <td>@z.Name</td>
-                    <td>@z.NormalMinC.ToString("F1")..@z.NormalMaxC.ToString("F1") (Crit ±@z.CriticalOffsetC.ToString("F1"))</td>
+                    <td>@z.NormalMinC.ToString("F1", CultureInfo.InvariantCulture)..@z.NormalMaxC.ToString("F1", CultureInfo.InvariantCulture) (Crit ±@z.CriticalOffsetC.ToString("F1", CultureInfo.InvariantCulture))</td>
                     <td>@z.OccupiedVials / @z.MaxCapacityVials</td>
                     <td data-testid="zone-silence-@z.Code">
                         @if (z.SilenceStartUtc.HasValue && z.SilenceEndUtc.HasValue)
                         {
-                            <span class="badge badge-warn">Active until @z.SilenceEndUtc.Value.ToString("HH:mm") UTC (@z.SilenceReason)</span>
+                            <span class="badge badge-warn">Active until @z.SilenceEndUtc.Value.ToString("HH:mm", CultureInfo.InvariantCulture) UTC (@z.SilenceReason)</span>
                         }
                         else
                         {
@@ -101,19 +101,41 @@
 
     private async Task ApplySilenceAsync()
     {
-        var now = DateTime.UtcNow.AddMinutes(-5);
-        var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(
-            now, now.AddHours(Math.Max(1, _durationHours)), _reason, _operatorId));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Silence window enabled for {res.Data!.Code}." : res.Err;
-        if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+        if (_durationHours < 1 || _durationHours > 72)
+        {
+            _isError = true;
+            _feedback = "Duration must be between 1 and 72 hours.";
+            return;
+        }
+        try
+        {
+            var now = DateTime.UtcNow.AddMinutes(-5);
+            var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(
+                now, now.AddHours(_durationHours), _reason, _operatorId));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Silence window enabled for {res.Data!.Code}." : res.Err;
+            if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = ex.Message;
+        }
     }
 
     private async Task ClearSilenceAsync()
     {
-        var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(null, null, null, _operatorId));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Silence window cleared for {res.Data!.Code}." : res.Err;
-        if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+        try
+        {
+            var res = await OpsSvc.UpdateSilenceWindowAsync(_selectedZoneId, new SilenceWindowInput(null, null, null, _operatorId));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Silence window cleared for {res.Data!.Code}." : res.Err;
+            if (res.Ok) _zones = await OpsSvc.GetZonesAsync();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = ex.Message;
+        }
     }
 }

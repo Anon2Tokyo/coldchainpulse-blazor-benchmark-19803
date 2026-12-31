@@ -1,18 +1,23 @@
---- a/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
-+++ b/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
-@@ -30,12 +30,9 @@
-         _hubContext = hubContext;
-     }
+diff '--color=auto' -ruN orig/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs mod/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
+--- a/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs	2026-12-31 06:00:49.159159415 +0000
++++ b/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs	2026-12-31 06:00:49.171159415 +0000
+@@ -40,17 +40,7 @@
  
--    public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
-+    public Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
+     public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
      {
--        await _hubContext.Clients.All.SendAsync("ColdChainEvent", evt, ct);
--        if (evt.ZoneId.HasValue)
+-        try
 -        {
--            await _hubContext.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, ct);
+-            await _hubContext.Clients.All.SendAsync("ColdChainEvent", evt, ct);
+-            if (evt.ZoneId.HasValue)
+-            {
+-                await _hubContext.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, ct);
+-            }
 -        }
-+        _ = _hubContext;
-+        return Task.CompletedTask;
+-        catch (Exception ex)
+-        {
+-            _logger.LogWarning(ex, "SignalR broadcast failed for {EventType}", evt.EventType);
+-        }
++        // BUG (neg_05): no-op SignalR broadcaster stub
++        await Task.CompletedTask;
      }
  }

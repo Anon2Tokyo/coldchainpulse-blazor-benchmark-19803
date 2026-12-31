@@ -100,7 +100,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "[Verifier] Building target: ${TARGET_LABEL}"
-dotnet publish "$PROJECT_PATH" --configuration Release -o "$PUB_DIR" --nologo -v quiet
+dotnet publish "$PROJECT_PATH" --configuration Release -p:TreatWarningsAsErrors=true -o "$PUB_DIR" --nologo -v quiet
 
 echo "[Verifier] Starting target on http://127.0.0.1:${PORT} with isolated DB (SEED=42)"
 start_target

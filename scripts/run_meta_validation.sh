@@ -12,12 +12,23 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 EVIDENCE_DIR="$REPO_ROOT/evidence"
 mkdir -p "$EVIDENCE_DIR"
 
+TMP_META_DIR="$(mktemp -d /tmp/meta_val_XXXXXX)"
+NEG_RESULTS_DIR="$(mktemp -d /tmp/neg_results_XXXXXX)"
+ACTIVE_TMP_COPY=""
+cleanup() {
+  rm -rf "$TMP_META_DIR" "$NEG_RESULTS_DIR"
+  if [[ -n "$ACTIVE_TMP_COPY" ]]; then
+    rm -rf "$ACTIVE_TMP_COPY"
+  fi
+}
+trap cleanup EXIT
+
 echo "=== STEP 1: Baseline Workspace Negative Verification (expected exit != 0) ==="
 set +e
 VERIFY_PORT=5090 \
 REPORT_JSON="$EVIDENCE_DIR/baseline_fail_report.json" \
-JUNIT_XML="/tmp/baseline_junit.xml" \
-PLAYWRIGHT_REPORT_PATH="/tmp/baseline_pw.json" \
+JUNIT_XML="$TMP_META_DIR/baseline_junit.xml" \
+PLAYWRIGHT_REPORT_PATH="$TMP_META_DIR/baseline_pw.json" \
   bash "$REPO_ROOT/verifier/run_verifier.sh" workspace
 BASE_RC=$?
 set -e
@@ -37,13 +48,11 @@ PLAYWRIGHT_REPORT_PATH="$EVIDENCE_DIR/playwright_report.json" \
 echo "=== STEP 3: Independent Alternative Reference Solution Verification (expected exit 0) ==="
 VERIFY_PORT=5092 \
 REPORT_JSON="$EVIDENCE_DIR/alt_solution_pass_report.json" \
-JUNIT_XML="/tmp/alt_junit.xml" \
-PLAYWRIGHT_REPORT_PATH="/tmp/alt_pw.json" \
+JUNIT_XML="$TMP_META_DIR/alt_junit.xml" \
+PLAYWRIGHT_REPORT_PATH="$TMP_META_DIR/alt_pw.json" \
   bash "$REPO_ROOT/verifier/run_verifier.sh" reference_solution_alt
 
 echo "=== STEP 4: 5 Isolated Negative / Anti-Cheat Samples (expected 5/5 killed, kill_rate=1.0) ==="
-NEG_RESULTS_DIR="$(mktemp -d /tmp/neg_results_XXXXXX)"
-trap 'rm -rf "$NEG_RESULTS_DIR"' EXIT
 
 NEG_DIFFS=(
   "negative_samples/neg_01_r1_silence_bypass_bug.diff"
@@ -58,6 +67,7 @@ for diff_rel in "${NEG_DIFFS[@]}"; do
   idx=$((idx + 1))
   diff_name="$(basename "$diff_rel" .diff)"
   tmp_copy="$(mktemp -d /tmp/neg_mut_${idx}_XXXXXX)"
+  ACTIVE_TMP_COPY="$tmp_copy"
   cp -a "$REPO_ROOT/reference_solution/." "$tmp_copy/"
   rm -rf "$tmp_copy/src/ColdChainPulse.Web/bin" "$tmp_copy/src/ColdChainPulse.Web/obj"
   (cd "$tmp_copy" && patch -p1 < "$REPO_ROOT/$diff_rel")
@@ -70,6 +80,7 @@ for diff_rel in "${NEG_DIFFS[@]}"; do
   rc=$?
   set -e
   rm -rf "$tmp_copy"
+  ACTIVE_TMP_COPY=""
   if [[ "$rc" -eq 0 ]]; then
     echo "[ERROR] Negative sample ${diff_rel} SURVIVED verifier!" >&2
     exit 1

@@ -1,3 +1,4 @@
+using System.Globalization;
 using ColdChainPulse.Web.Domain;
 
 namespace ColdChainPulse.Web.Services;
@@ -32,7 +33,7 @@ public static class TieredAlertEngine
         {
             return new AlertEvaluationResult(
                 false, "Normal", false, false, false, false, false,
-                $"Normal reading {temperatureC:F2}C for {batch.BatchCode}.");
+                string.Create(CultureInfo.InvariantCulture, $"Normal reading {temperatureC:F2}C for {batch.BatchCode}."));
         }
 
         double critMin = zone.NormalMinC - zone.CriticalOffsetC;
@@ -75,8 +76,8 @@ public static class TieredAlertEngine
         }
 
         string msg = escalated
-            ? $"CRITICAL (escalated from consecutive Warning): {batch.BatchCode} at {temperatureC:F2}C in {zone.Code}"
-            : $"{severity.ToUpperInvariant()}: {batch.BatchCode} at {temperatureC:F2}C in {zone.Code}";
+            ? string.Create(CultureInfo.InvariantCulture, $"CRITICAL (escalated from consecutive Warning): {batch.BatchCode} at {temperatureC:F2}C in {zone.Code}")
+            : string.Create(CultureInfo.InvariantCulture, $"{severity.ToUpperInvariant()}: {batch.BatchCode} at {temperatureC:F2}C in {zone.Code}");
         if (suppressed) msg += " [Suppressed by silence window]";
         if (silenceBypassed) msg += " [Bypassed silence window - safety floor]";
 

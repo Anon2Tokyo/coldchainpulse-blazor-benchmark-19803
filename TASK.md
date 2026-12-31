@@ -24,12 +24,12 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
 2. `GET /api/batches?zoneId=&status=&search=` — Filter vaccine batches.
 3. `GET /api/batches/{id}` — Batch details with temperature readings timeline.
 4. `POST /api/batches` — Register new batch with unique `batchCode` guard (`409` on duplicate) and zone capacity check (`409` on overflow).
-5. `POST /api/batches/{id}/readings` — Record manual inspection reading (`-100..60 °C`, `0..100%` humidity); response includes `severity` (`"Normal" | "Warning" | "Critical"`).
+5. `POST /api/batches/{id}/readings` — Record manual inspection reading (`-100..60 °C`, `0..100%` humidity; sensor must belong to the batch's storage zone, otherwise `400 Bad Request`); response includes `severity` (`"Normal" | "Warning" | "Critical"`).
 6. `GET /api/dashboard/summary` — Real-time operations summary metrics.
 7. `GET /api/inspections?page=&pageSize=&outOfRangeOnly=` — Paginated inspection history.
-8. `POST /api/readings/{id}/ack` — Operator acknowledgement of out-of-range readings (must also deactivate linked active alerts).
+8. `POST /api/readings/{id}/ack` — Operator acknowledgement of out-of-range readings (must also deactivate linked active alerts; duplicate acknowledgement returns `409 Conflict`).
 9. `GET /api/sensors` — Sensor device inventory.
-10. `POST /api/sensors/{id}/calibrations` — Record sensor calibration drift offset.
+10. `POST /api/sensors/{id}/calibrations` — Record sensor calibration drift offset (`offsetC` within `[-10.0, 10.0]`, otherwise `400 Bad Request`).
 11. `GET /api/audit-logs?limit=` — Chronological audit trail.
 12. `GET /api/batches/{id}/report` — Batch quality report JSON export (min/max/avg temp, excursion count).
 13. Blazor Server pages (`/`, `/batches`, `/batches/{id}`, `/zones`, `/sensors`, `/inspections`, `/audit`) with zero external CDN requests.
@@ -80,7 +80,7 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
 - Blazor UI (`/batches/{id}`): Provide transfer panel (`data-testid="transfer-panel"`, `data-testid="btn-transfer-batch"`) and transfer traceability log table (`data-testid="transfers-table"`).
 
 ### R4 — Idempotent CSV Batch Readings Import (Coupled with R1 & R2)
-- Endpoint: `POST /api/imports/readings-csv` with required `Idempotency-Key` HTTP header and CSV payload (either `Content-Type: text/csv` raw body or JSON `{"csvContent": "...", "operatorId": "..."}`).
+- Endpoint: `POST /api/imports/readings-csv` with required `Idempotency-Key` HTTP header (max length `128`, printable ASCII characters only, no duplicate `Idempotency-Key` headers — otherwise `400 Bad Request`) and CSV payload (either `Content-Type: text/csv` raw body or JSON `{"csvContent": "...", "operatorId": "..."}`).
 - CSV columns: `batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector`.
 - **Idempotency & Conflict Contract**:
   - Normalize `\r\n` / `\r` line endings to `\n` and compute SHA-256 `contentHash`.
@@ -94,7 +94,7 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
 ### R5 — SignalR Real-Time Incremental Refresh
 - Expose SignalR Hub at `/hubs/coldchain` supporting `JoinZone(int zoneId)` / `LeaveZone(int zoneId)`:
   - Broadcast `ColdChainEvent` to all clients on every R1/R2/R3/R4 write commit, and broadcast `ZoneEvent` to clients joined to the affected zone group (`zone-{zoneId}`).
-  - Event payload JSON schema: `{ "eventType", "batchId", "batchCode", "zoneId", "zoneCode", "rowVersion", "severity", "summary", "timestampUtc" }`, using canonical `eventType` values: `ReadingRecorded`, `AlertTriggered`, `FreezeRequested`, `FreezeApproved`, `FreezeRejected`, `UnfreezeRequested`, `UnfreezeApproved`, `UnfreezeRejected`, `BatchTransferred`, `CsvImportCompleted`, `SilenceWindowUpdated`.
+  - Event payload JSON schema: `{ "eventType", "batchId", "batchCode", "zoneId", "zoneCode", "rowVersion", "severity", "summary", "timestampUtc" }`, using canonical `eventType` values: `ReadingRecorded`, `ReadingAcknowledged`, `AlertTriggered`, `FreezeRequested`, `FreezeApproved`, `FreezeRejected`, `UnfreezeRequested`, `UnfreezeApproved`, `UnfreezeRejected`, `BatchTransferred`, `CsvImportCompleted`, `SilenceWindowUpdated`.
 - Blazor Server pages (`/` and `/batches/{id}`) must subscribe via `HubConnection`, display connection indicator (`data-testid="signalr-status"` reaching `"Live"`), and incrementally update KPIs, status badges, and `data-testid="live-events-list"` (displaying `eventType` such as `FreezeApproved`) **without triggering a full page reload**.
 
 ---
@@ -102,7 +102,7 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
 ## 4. Running Verification
 
 ```bash
-# Verify reference solution (16 xUnit tests + 9 Playwright checks + SQLite restart durability)
+# Verify reference solution (16 xUnit tests + 10 Playwright checks + SQLite restart durability)
 bash verifier/run_verifier.sh reference_solution
 
 # Verify independent alternative solution (pure ADO.NET + Channel event pump)

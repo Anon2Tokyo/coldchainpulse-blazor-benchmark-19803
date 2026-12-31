@@ -5,6 +5,7 @@ import os
 import sys
 import time
 import urllib.parse
+import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE_URL = os.environ.get("VERIFY_BASE_URL", "http://127.0.0.1:5088").rstrip("/")
@@ -146,6 +147,47 @@ def main():
                 f"sentinel={sentinel}, FreezeApproved visible in live stream without reload"
             )
 
+            # 5b) R5 Form Preservation on /batches/1 when a background SignalR ColdChainEvent arrives
+            tab_b.goto(f"{BASE_URL}/batches/1", wait_until="networkidle", timeout=20000)
+            tab_b.wait_for_function(
+                "() => document.querySelector(\'[data-testid=\"detail-signalr-status\"]\')?.textContent?.trim() === \'Live\'",
+                timeout=15000
+            )
+            zone_opts = tab_b.locator('[data-testid="select-transfer-zone"] option').evaluate_all("els => els.map(e => e.value)")
+            sensor_opts = tab_b.locator('[data-testid="select-reading-sensor"] option').evaluate_all("els => els.map(e => e.value)")
+            chosen_zone = zone_opts[-1]
+            chosen_sensor = sensor_opts[-1]
+            tab_b.select_option('[data-testid="select-transfer-zone"]', chosen_zone)
+            tab_b.select_option('[data-testid="select-reading-sensor"]', chosen_sensor)
+            before_rows = tab_b.locator('table tbody tr').count()
+            # Trigger a live SignalR ReadingAdded event on Batch 1 via HTTP POST
+            req_payload = json.dumps({
+                "sensorId": 1,
+                "temperatureC": -71.5,
+                "humidityPct": 38.0,
+                "inspector": "pw-signalr-probe",
+                "notes": "SignalR dropdown preservation probe"
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"{BASE_URL}/api/batches/1/readings",
+                data=req_payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                assert resp.status == 201, f"Expected 201 triggering SignalR event, got {resp.status}"
+            tab_b.wait_for_function(
+                f"() => document.querySelectorAll('table tbody tr').length > {before_rows}",
+                timeout=10000
+            )
+            zone_after = tab_b.locator('[data-testid="select-transfer-zone"]').input_value()
+            sensor_after = tab_b.locator('[data-testid="select-reading-sensor"]').input_value()
+            record(
+                "r5_batch1_form_preservation_on_signalr",
+                zone_after == chosen_zone and sensor_after == chosen_sensor,
+                f"zone {chosen_zone}->{zone_after}, sensor {chosen_sensor}->{sensor_after}"
+            )
+
             # 6) R4 UI: /imports explicit CSV fill + fresh submit + idempotent replay
             tab_b.goto(f"{BASE_URL}/imports", wait_until="networkidle", timeout=20000)
             tab_b.wait_for_selector('[data-testid="btn-submit-import"]', timeout=10000)
@@ -165,7 +207,14 @@ def main():
                 timeout=10000
             )
             txt2 = tab_b.locator('[data-testid="import-result-card"]').inner_text()
-            record("r4_ui_csv_idempotent_replay", "Fresh Import" in txt1 and "Idempotent Replay" in txt2, f"key={unique_key}")
+            record(
+                "r4_ui_csv_idempotent_replay",
+                "Fresh Import" in txt1
+                and "Imported: 1 / 1" in txt1
+                and "Failed: 0" in txt1
+                and "Idempotent Replay" in txt2,
+                f"key={unique_key}"
+            )
 
             if SCREENSHOT_DIR:
                 tab_b.screenshot(path=os.path.join(SCREENSHOT_DIR, "03_imports.png"), full_page=True)

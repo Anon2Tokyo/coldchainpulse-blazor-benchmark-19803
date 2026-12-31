@@ -211,6 +211,17 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.Equal("Critical", matched.GetProperty("severity").GetString());
         Assert.True(matched.GetProperty("escalatedFromConsecutiveWarning").GetBoolean());
         Assert.True(matched.GetProperty("isActive").GetBoolean());
+        var triggeredAt = matched.GetProperty("triggeredAtUtc").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(triggeredAt));
+        Assert.EndsWith("Z", triggeredAt!, StringComparison.Ordinal);
+
+        var inspCheck = await GetJsonAsync("/api/inspections?page=1&pageSize=5");
+        foreach (var item in inspCheck.GetProperty("items").EnumerateArray())
+        {
+            var recordedAt = item.GetProperty("recordedAtUtc").GetString();
+            Assert.False(string.IsNullOrWhiteSpace(recordedAt));
+            Assert.EndsWith("Z", recordedAt!, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -426,6 +437,47 @@ public sealed class BlackBoxVerificationTests : IDisposable
         var transfers = await GetJsonAsync($"/api/batches/{batchId}/transfers");
         Assert.Equal(1, transfers.GetArrayLength());
         Assert.Equal("Z-FROZEN", transfers[0].GetProperty("toZoneCode").GetString());
+
+        // Re-read transferred batch to confirm persisted zoneId and rowVersion
+        var movedDetail = await GetJsonAsync($"/api/batches/{batchId}");
+        Assert.Equal(2, movedDetail.GetProperty("zoneId").GetInt32());
+        Assert.Equal(2, movedDetail.GetProperty("rowVersion").GetInt32());
+
+        // Cross-zone consecutive-warning guard: Warning in Zone 3 -> transfer to Zone 2 -> single Warning in Zone 2 MUST stay Warning
+        int streakBatchId = await CreateFreshBatchAsync(3, 50);
+        var streakT0 = DateTime.UtcNow.AddMinutes(-10);
+        var (w3s, w3b) = await PostJsonAsync($"/api/batches/{streakBatchId}/readings", new
+        {
+            sensorId = 6,
+            temperatureC = 9.8,
+            humidityPct = 42.0,
+            inspector = "op-streak",
+            notes = "Zone 3 warning before transfer",
+            recordedAtUtc = streakT0
+        });
+        Assert.Equal(HttpStatusCode.Created, w3s);
+        Assert.Equal("Warning", w3b.GetProperty("severity").GetString());
+
+        var (stTrS, _) = await PostJsonAsync($"/api/batches/{streakBatchId}/transfer", new
+        {
+            targetZoneId = 2,
+            operatorId = "op-streak",
+            reason = "Reset warning streak across zones",
+            expectedRowVersion = 1
+        });
+        Assert.Equal(HttpStatusCode.OK, stTrS);
+
+        var (w2s, w2b) = await PostJsonAsync($"/api/batches/{streakBatchId}/readings", new
+        {
+            sensorId = 3,
+            temperatureC = -13.0,
+            humidityPct = 42.0,
+            inspector = "op-streak",
+            notes = "First Zone 2 warning after transfer",
+            recordedAtUtc = DateTime.UtcNow.AddSeconds(1)
+        });
+        Assert.Equal(HttpStatusCode.Created, w2s);
+        Assert.Equal("Warning", w2b.GetProperty("severity").GetString());
     }
 
     [Fact]
@@ -666,6 +718,20 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.True(filtered.GetArrayLength() >= 1);
         Assert.Equal("VAC-2026-001", filtered[0].GetProperty("batchCode").GetString());
 
+        // SQLite LIKE wildcard safety: literal '%' and '_' MUST NOT match all batches
+        var pctSearch = await GetJsonAsync("/api/batches?search=%25");
+        Assert.Equal(0, pctSearch.GetArrayLength());
+        var underscoreSearch = await GetJsonAsync("/api/batches?search=_");
+        Assert.Equal(0, underscoreSearch.GetArrayLength());
+
+        // Case-insensitive status query filter
+        var lowerStatus = await GetJsonAsync("/api/batches?status=active");
+        Assert.True(lowerStatus.GetArrayLength() >= 1);
+        foreach (var b in lowerStatus.EnumerateArray())
+        {
+            Assert.Equal("Active", b.GetProperty("status").GetString(), ignoreCase: true);
+        }
+
         // Inspections outOfRangeOnly=true filter
         var oor = await GetJsonAsync("/api/inspections?page=1&pageSize=20&outOfRangeOnly=true");
         var items = oor.GetProperty("items");
@@ -726,6 +792,48 @@ public sealed class BlackBoxVerificationTests : IDisposable
         var (ackS, ackR) = await PostJsonAsync($"/api/readings/{readingId}/ack", new { operatorId = "op-ack", notes = "Handled" });
         Assert.Equal(HttpStatusCode.OK, ackS);
         Assert.True(ackR.GetProperty("isAcknowledged").GetBoolean());
+
+        // Calibration POST MUST return 201 with Location: /api/sensors/1/calibrations/{id}
+        using (var calReq = new HttpRequestMessage(HttpMethod.Post, "/api/sensors/1/calibrations")
+        {
+            Content = JsonContent.Create(new
+            {
+                offsetC = 0.05,
+                technician = "tech-loc",
+                notes = "Location header regression"
+            })
+        })
+        {
+            var calResp = await _http.SendAsync(calReq);
+            var calBody = JsonDocument.Parse(await calResp.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal(HttpStatusCode.Created, calResp.StatusCode);
+            int calId = calBody.GetProperty("id").GetInt32();
+            Assert.Equal($"/api/sensors/1/calibrations/{calId}", calResp.Headers.Location?.OriginalString);
+        }
+
+        // Double-ack on an already acknowledged reading MUST return 409 Conflict
+        var (dupAckS, _) = await PostJsonAsync($"/api/readings/{readingId}/ack", new { operatorId = "op-ack-2", notes = "Duplicate ack" });
+        Assert.Equal(HttpStatusCode.Conflict, dupAckS);
+
+        // Out-of-range calibration offsetC MUST return 400 BadRequest
+        var (badCalS, _) = await PostJsonAsync("/api/sensors/1/calibrations", new
+        {
+            offsetC = 999999,
+            technician = "tech-bad",
+            notes = "Out-of-range offset"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badCalS);
+
+        // Cross-zone sensor reading MUST return 400 BadRequest
+        var (crossZoneS, _) = await PostJsonAsync($"/api/batches/{bId}/readings", new
+        {
+            sensorId = 1,
+            temperatureC = 5.0,
+            humidityPct = 45.0,
+            inspector = "op-cross",
+            notes = "Zone 1 sensor on Zone 3 batch"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, crossZoneS);
 
         var alertsAfter = await GetJsonAsync("/api/alerts?zoneId=3&activeOnly=true");
         Assert.DoesNotContain(alertsAfter.EnumerateArray(), a => a.GetProperty("readingId").GetInt32() == readingId);
@@ -810,6 +918,51 @@ public sealed class BlackBoxVerificationTests : IDisposable
             var badJsonResp = await _http.SendAsync(badJsonReq);
             Assert.Equal(HttpStatusCode.BadRequest, badJsonResp.StatusCode);
         }
+
+        // Overlong Idempotency-Key (200 chars) MUST return 400 BadRequest
+        using (var longKeyReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv")
+        {
+            Content = new StringContent(csvLf, System.Text.Encoding.UTF8, "text/csv")
+        })
+        {
+            longKeyReq.Headers.TryAddWithoutValidation("Idempotency-Key", new string('k', 200));
+            var longKeyResp = await _http.SendAsync(longKeyReq);
+            Assert.Equal(HttpStatusCode.BadRequest, longKeyResp.StatusCode);
+        }
+
+        // Leading blank lines MUST preserve physical 1-based CSV rowNumber (header on line 3, BADROW on line 4)
+        var leadBlankCsv = "\n\nbatch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector\nBADROW";
+        using (var leadReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv")
+        {
+            Content = new StringContent(leadBlankCsv, System.Text.Encoding.UTF8, "text/csv")
+        })
+        {
+            leadReq.Headers.Add("Idempotency-Key", $"idem-leadblank-{UniqueSuffix()}");
+            var leadResp = await _http.SendAsync(leadReq);
+            var leadBody = JsonDocument.Parse(await leadResp.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal(HttpStatusCode.Created, leadResp.StatusCode);
+            Assert.Equal(1, leadBody.GetProperty("failedRows").GetInt32());
+            Assert.Equal(4, leadBody.GetProperty("errors")[0].GetProperty("rowNumber").GetInt32());
+        }
+
+        // RFC 4180 quoted CSV row with embedded comma in inspector column MUST parse cleanly
+        var rfcKey = $"idem-rfc4180-{UniqueSuffix()}";
+        var rfcCsv = string.Join("\n", new[]
+        {
+            "batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector",
+            "\"VAC-2026-001\",\"SEN-UL-01\",-68.5,42.0,\"2026-12-30T12:00:00Z\",\"Audit, QA\""
+        });
+        using (var rfcReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv"))
+        {
+            rfcReq.Headers.Add("Idempotency-Key", rfcKey);
+            rfcReq.Content = new StringContent(rfcCsv, System.Text.Encoding.UTF8, "text/csv");
+            var rfcResp = await _http.SendAsync(rfcReq);
+            var rfcBody = JsonDocument.Parse(await rfcResp.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal(HttpStatusCode.Created, rfcResp.StatusCode);
+            Assert.Equal(1, rfcBody.GetProperty("totalRows").GetInt32());
+            Assert.Equal(1, rfcBody.GetProperty("importedRows").GetInt32());
+            Assert.Equal(0, rfcBody.GetProperty("failedRows").GetInt32());
+        }
     }
 
     [Fact]
@@ -817,8 +970,12 @@ public sealed class BlackBoxVerificationTests : IDisposable
     {
         var globalEvents = new ConcurrentQueue<JsonElement>();
         var zoneEvents = new ConcurrentQueue<JsonElement>();
+        var destZoneEvents = new ConcurrentQueue<JsonElement>();
         var otherZoneEvents = new ConcurrentQueue<JsonElement>();
         await using var hub = new HubConnectionBuilder()
+            .WithUrl($"{_baseUrl}/hubs/coldchain")
+            .Build();
+        await using var hubDest = new HubConnectionBuilder()
             .WithUrl($"{_baseUrl}/hubs/coldchain")
             .Build();
         await using var hubOther = new HubConnectionBuilder()
@@ -827,11 +984,15 @@ public sealed class BlackBoxVerificationTests : IDisposable
 
         hub.On<JsonElement>("ColdChainEvent", evt => globalEvents.Enqueue(evt.Clone()));
         hub.On<JsonElement>("ZoneEvent", evt => zoneEvents.Enqueue(evt.Clone()));
+        hubDest.On<JsonElement>("ZoneEvent", evt => destZoneEvents.Enqueue(evt.Clone()));
         hubOther.On<JsonElement>("ZoneEvent", evt => otherZoneEvents.Enqueue(evt.Clone()));
         await hub.StartAsync();
+        await hubDest.StartAsync();
         await hubOther.StartAsync();
         await hub.InvokeAsync("JoinZone", 3);
+        await hubDest.InvokeAsync("JoinZone", 2);
         await hubOther.InvokeAsync("JoinZone", 1);
+        await Assert.ThrowsAsync<Microsoft.AspNetCore.SignalR.HubException>(() => hub.InvokeAsync("JoinZone", 0));
 
         int batchId = await CreateFreshBatchAsync(3, 80);
 
@@ -861,8 +1022,8 @@ public sealed class BlackBoxVerificationTests : IDisposable
             new Dictionary<string, string> { ["Idempotency-Key"] = key });
 
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        bool sawTransfer = false, sawCsv = false, sawZoneEvent = false;
-        while (DateTime.UtcNow < deadline && !(sawTransfer && sawCsv && sawZoneEvent))
+        bool sawTransfer = false, sawCsv = false, sawZoneEvent = false, sawDestZoneEvent = false;
+        while (DateTime.UtcNow < deadline && !(sawTransfer && sawCsv && sawZoneEvent && sawDestZoneEvent))
         {
             foreach (var ev in globalEvents)
             {
@@ -878,12 +1039,23 @@ public sealed class BlackBoxVerificationTests : IDisposable
                     sawZoneEvent = true;
                 }
             }
-            if (!(sawTransfer && sawCsv && sawZoneEvent)) await Task.Delay(100);
+            foreach (var dzev in destZoneEvents)
+            {
+                var et = dzev.TryGetProperty("eventType", out var p) ? p.GetString() : "";
+                if (et == "BatchTransferred"
+                    && dzev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 2
+                    && dzev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == batchId)
+                {
+                    sawDestZoneEvent = true;
+                }
+            }
+            if (!(sawTransfer && sawCsv && sawZoneEvent && sawDestZoneEvent)) await Task.Delay(100);
         }
 
         Assert.True(sawTransfer, "Did not receive BatchTransferred ColdChainEvent.");
         Assert.True(sawCsv, "Did not receive CsvImportCompleted ColdChainEvent.");
         Assert.True(sawZoneEvent, "Did not receive ZoneEvent for joined Zone 3.");
+        Assert.True(sawDestZoneEvent, "Did not receive BatchTransferred ZoneEvent for destination Zone 2.");
         // Group isolation: hubOther (joined only to Zone 1) must NOT receive Zone 3's ZoneEvent
         Assert.DoesNotContain(otherZoneEvents, zev =>
             zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3);

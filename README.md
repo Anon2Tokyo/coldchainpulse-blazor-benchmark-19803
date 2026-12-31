@@ -11,7 +11,7 @@ A self-contained, 100% original `.NET 8 + Blazor Server + EF Core + SQLite + Sig
 ├── LICENSE                         # MIT License with explicit AI training/eval permission
 ├── Dockerfile                      # Pinned .NET 8.0.404 / ASP.NET 8.0.11 offline-runtime image (dynamic TARGET_PROJECT)
 ├── .dockerignore                   # Excludes build outputs, SQLite DBs, and test artifacts from container context
-├── docker-compose.yml              # One-command workspace & reference_solution services
+├── docker-compose.yml              # One-command workspace, reference_solution & coldchain-alt services
 ├── workspace/                      # Untouched baseline (14 legacy features, R1–R5 unimplemented)
 ├── reference_solution/             # Primary reference solution (EF Core DbContextFactory + SignalR direct broadcaster)
 ├── reference_solution_alt/         # Independent alt solution (pure Microsoft.Data.Sqlite + Channel event pump)
@@ -37,7 +37,7 @@ A self-contained, 100% original `.NET 8 + Blazor Server + EF Core + SQLite + Sig
 | :--- | :--- | :--- |
 | **AC-1** | Complete `.NET + Blazor` requirement-change task (`TASK.md`, `workspace/`, `reference_solution/`, `verifier/`) | All directories complete and build cleanly with `0` warnings under `TreatWarningsAsErrors=true` |
 | **AC-2** | Independent startup & deterministic offline reproducibility | `scripts/repro_cold_start_3x.sh` (`9/9` cold starts pass with `SEED=42`), `Dockerfile` + `docker-compose.yml`, `evidence/repro_startup_3x.log` |
-| **AC-3** | Independent black-box verifier covering regression, functionality, concurrency, latency, persistence & UI | `verifier/check_blackbox_purity.py`, 16 xUnit tests (incl. 8-way + 6-way optimistic lock race, SignalR zone/global broadcasts & latency), 9 Playwright Chromium checks (incl. dual-tab no-reload SignalR refresh), and restart-durability check (`check_persistence.py`) |
+| **AC-3** | Independent black-box verifier covering regression, functionality, concurrency, latency, persistence & UI | `verifier/check_blackbox_purity.py`, 16 xUnit tests (incl. 8-way + 6-way optimistic lock race, SignalR zone/global broadcasts & latency), 10 Playwright Chromium checks (incl. dual-tab no-reload SignalR refresh), and restart-durability check (`check_persistence.py`) |
 | **AC-4** | Incomplete/anti-cheat implementations fail; distinct valid implementations pass | Baseline fails (`exit_code=1`), 5/5 isolated negative diffs killed (`negative_kill_rate=1.0`), both EF Core (`reference_solution`) and pure ADO.NET + Channel (`reference_solution_alt`) pass 100% |
 | **AC-5** | Provenance & license covering AI training, evaluation, and derivative adaptation | `PROVENANCE.md` + `LICENSE` (MIT + explicit AI training/evaluation/adaptation grant), 100% synthetic data, zero PII/credentials |
 

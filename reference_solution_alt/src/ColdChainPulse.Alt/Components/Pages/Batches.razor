@@ -88,7 +88,7 @@
                     <td>@b.VialCount</td>
                     <td><span class="badge @(b.Status == "Active" ? "badge-ok" : b.Status == "Frozen" ? "badge-crit" : "badge-warn")">@b.Status</span></td>
                     <td>v@b.RowVersion</td>
-                    <td>@(b.LatestTemperatureC.HasValue ? $"{b.LatestTemperatureC:F2} °C" : "-")</td>
+                    <td>@(b.LatestTemperatureC.HasValue ? $"{b.LatestTemperatureC.Value.ToString("F2", CultureInfo.InvariantCulture)} °C" : "-")</td>
                     <td><a href="/batches/@b.Id" data-testid="link-batch-@b.BatchCode">Inspect</a></td>
                 </tr>
             }
@@ -123,15 +123,29 @@
 
     private async Task CreateBatchAsync()
     {
-        var res = await OpsSvc.CreateBatchAsync(new CreateBatchInput(
-            _newCode, _newName, _newManufacturer, _newZoneId, _newVials, DateTime.UtcNow.AddDays(180), "ui-operator"));
-        _isError = !res.Ok;
-        _message = res.Ok ? $"Created batch {res.Data!.BatchCode}." : res.Err;
-        if (res.Ok)
+        if (string.IsNullOrWhiteSpace(_newCode) || string.IsNullOrWhiteSpace(_newName) || _newVials <= 0)
         {
-            _newCode = "";
-            _newName = "";
-            await LoadAsync();
+            _isError = true;
+            _message = "Batch code, vaccine name, and a positive vial count are required.";
+            return;
+        }
+        try
+        {
+            var res = await OpsSvc.CreateBatchAsync(new CreateBatchInput(
+                _newCode, _newName, _newManufacturer, _newZoneId, _newVials, DateTime.UtcNow.AddDays(180), "ui-operator"));
+            _isError = !res.Ok;
+            _message = res.Ok ? $"Created batch {res.Data!.BatchCode}." : res.Err;
+            if (res.Ok)
+            {
+                _newCode = "";
+                _newName = "";
+                await LoadAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _message = ex.Message;
         }
     }
 }

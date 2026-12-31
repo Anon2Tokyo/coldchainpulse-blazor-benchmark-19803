@@ -27,6 +27,21 @@ services:
     volumes:
       - reference_data:/data
 
+  coldchain-alt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TARGET_PROJECT: reference_solution_alt/src/ColdChainPulse.Alt/ColdChainPulse.Alt.csproj
+    ports:
+      - "5089:8080"
+    environment:
+      - SEED=42
+      - COLDCHAIN_DB_PATH=/data/alt.db
+    volumes:
+      - alt_data:/data
+
 volumes:
   workspace_data:
   reference_data:
+  alt_data:

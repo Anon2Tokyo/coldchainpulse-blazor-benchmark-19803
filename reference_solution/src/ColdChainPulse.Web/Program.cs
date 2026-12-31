@@ -19,6 +19,7 @@ builder.Services.AddSingleton<SqliteWriteGate>();
 builder.Services.AddSingleton<IColdChainEventBroadcaster, SignalRColdChainBroadcaster>();
 builder.Services.AddScoped<ColdChainOperationsService>();
 builder.Services.AddSignalR();
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -32,6 +33,22 @@ var app = builder.Build();
     int seed = int.TryParse(seedStr, out var parsed) ? parsed : builder.Configuration.GetValue<int>("ColdChain:Seed", 42);
     await SeedData.InitializeAsync(db, seed);
 }
+
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (BadHttpRequestException)
+    {
+        if (!context.Response.HasStarted)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = "Invalid request payload." });
+        }
+    }
+});
 
 app.UseStaticFiles();
 app.UseAntiforgery();

@@ -22,7 +22,7 @@
             @foreach (var a in _logs)
             {
                 <tr>
-                    <td>@a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</td>
                     <td>@a.EntityType #@a.EntityId</td>
                     <td><span class="badge badge-muted">@a.Action</span></td>
                     <td>@a.Actor</td>

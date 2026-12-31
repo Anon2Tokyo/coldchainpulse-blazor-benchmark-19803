@@ -9,7 +9,7 @@
 
 @if (!string.IsNullOrEmpty(_feedback))
 {
-    <div class="alert-banner alert-success">@_feedback</div>
+    <div class="alert-banner @(_isError ? "alert-error" : "alert-success")">@_feedback</div>
 }
 
 <div class="card">
@@ -33,7 +33,7 @@
                     <td>@s.Model</td>
                     <td>@s.ZoneCode</td>
                     <td><span class="badge badge-ok">@s.Status</span></td>
-                    <td>@s.LastCalibratedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@s.LastCalibratedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
                     <td>@s.CalibrationCount</td>
                     <td><button class="btn-secondary" @onclick="() => CalibrateAsync(s.Id)">Log +0.05°C Cal</button></td>
                 </tr>
@@ -45,6 +45,7 @@
 @code {
     private List<SensorView> _sensors = new();
     private string? _feedback;
+    private bool _isError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -53,11 +54,25 @@
 
     private async Task CalibrateAsync(int sensorId)
     {
-        var res = await InspectionSvc.AddCalibrationAsync(sensorId, new CalibrationInput(0.05, "tech-ui", "Routine drift check"));
-        if (res.Ok)
+        try
         {
-            _feedback = $"Logged calibration for sensor #{sensorId}.";
-            _sensors = await InspectionSvc.GetSensorsAsync();
+            var res = await InspectionSvc.AddCalibrationAsync(sensorId, new CalibrationInput(0.05, "tech-ui", "Routine drift check"));
+            if (res.Ok)
+            {
+                _isError = false;
+                _feedback = $"Logged calibration for sensor #{sensorId}.";
+                _sensors = await InspectionSvc.GetSensorsAsync();
+            }
+            else
+            {
+                _isError = true;
+                _feedback = res.Err ?? "Calibration failed.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = ex.Message;
         }
     }
 }

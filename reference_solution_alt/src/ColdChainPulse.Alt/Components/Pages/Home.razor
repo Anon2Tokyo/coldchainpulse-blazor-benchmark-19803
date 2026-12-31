@@ -60,7 +60,7 @@ else
                     <tr data-testid="dashboard-zone-@z.Code">
                         <td><strong>@z.Code</strong></td>
                         <td>@z.Name</td>
-                        <td>@z.NormalMinC.ToString("F1")..@z.NormalMaxC.ToString("F1") (±@z.CriticalOffsetC.ToString("F1") crit)</td>
+                        <td>@z.NormalMinC.ToString("F1", CultureInfo.InvariantCulture)..@z.NormalMaxC.ToString("F1", CultureInfo.InvariantCulture) (±@z.CriticalOffsetC.ToString("F1", CultureInfo.InvariantCulture) crit)</td>
                         <td>@z.OccupiedVials / @z.MaxCapacityVials</td>
                         <td>
                             @if (z.SilenceStartUtc.HasValue && z.SilenceEndUtc.HasValue)
@@ -107,6 +107,7 @@ else
     private DashboardView? _summary;
     private readonly List<EventEnvelope> _liveEvents = new();
     private HubConnection? _hubConnection;
+    private IDisposable? _hubSubscription;
     private bool _hubConnected;
     private volatile bool _disposed;
 
@@ -124,7 +125,7 @@ else
             .WithAutomaticReconnect()
             .Build();
 
-        _hubConnection.On<EventEnvelope>("ColdChainEvent", async evt =>
+        _hubSubscription = _hubConnection.On<EventEnvelope>("ColdChainEvent", async evt =>
         {
             if (_disposed) return;
             try
@@ -139,6 +140,7 @@ else
                 });
             }
             catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
         });
 
         try
@@ -146,7 +148,15 @@ else
             await _hubConnection.StartAsync();
             if (_disposed) return;
             _hubConnected = true;
-            await InvokeAsync(StateHasChanged);
+            if (!_disposed)
+            {
+                try
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (ObjectDisposedException) { }
+                catch (InvalidOperationException) { }
+            }
         }
         catch
         {
@@ -157,6 +167,8 @@ else
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        _hubSubscription?.Dispose();
+        _hubSubscription = null;
         if (_hubConnection is not null)
         {
             await _hubConnection.DisposeAsync();

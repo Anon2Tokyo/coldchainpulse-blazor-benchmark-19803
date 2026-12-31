@@ -137,6 +137,8 @@ public static class ApiEndpoints
         // --- R4: Idempotent CSV Import ---
         api.MapPost("/imports/readings-csv", async (HttpRequest httpReq, ColdChainOperationsService svc, CancellationToken ct) =>
         {
+            if (httpReq.Headers["Idempotency-Key"].Count > 1)
+                return Results.Json(new { error = "Duplicate Idempotency-Key headers are not allowed." }, statusCode: 400);
             var idempotencyKey = httpReq.Headers["Idempotency-Key"].FirstOrDefault() ?? "";
             string csvContent;
             string operatorId = httpReq.Headers["X-Operator-Id"].FirstOrDefault() ?? "csv-importer";

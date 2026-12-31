@@ -1,3 +1,4 @@
+using System.Globalization;
 using ColdChainPulse.Web.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ public static class SeedData
     public static async Task InitializeAsync(ColdChainDbContext db, int seed = 42)
     {
         await db.Database.EnsureCreatedAsync();
-        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
 
         if (await db.StorageZones.AnyAsync())
         {
@@ -129,7 +130,7 @@ public static class SeedData
                 SuppressedBySilence = false,
                 SilenceBypassed = false,
                 IsActive = true,
-                Message = $"Seeded {r.Severity} excursion on {batch.BatchCode}: {r.TemperatureC:F2}C",
+                Message = string.Create(CultureInfo.InvariantCulture, $"Seeded {r.Severity} excursion on {batch.BatchCode}: {r.TemperatureC:F2}C"),
                 TriggeredAtUtc = r.RecordedAtUtc
             });
         }

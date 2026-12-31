@@ -73,15 +73,29 @@
     private async Task SubmitImportAsync()
     {
         _error = null;
-        var res = await OpsSvc.ImportReadingsCsvAsync(_idempotencyKey, _csvContent, _operatorId);
-        if (!res.Ok)
+        if (string.IsNullOrWhiteSpace(_idempotencyKey) || string.IsNullOrWhiteSpace(_csvContent))
         {
-            _error = res.Err;
+            _error = "Idempotency-Key and CSV content are required.";
             _result = null;
+            return;
         }
-        else
+        try
         {
-            _result = res.Data;
+            var res = await OpsSvc.ImportReadingsCsvAsync(_idempotencyKey, _csvContent, _operatorId);
+            if (!res.Ok)
+            {
+                _error = res.Err;
+                _result = null;
+            }
+            else
+            {
+                _result = res.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _result = null;
         }
     }
 }

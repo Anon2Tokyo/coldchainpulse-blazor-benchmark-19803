@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="8850364b-40ea-4c5c-bba7-a4cd5dc89839" name="@ace 2026-12-31 06:01:51" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-31T06:01:51.8207166+00:00" queuing="2026-12-31T06:01:51.8207167+00:00" start="2026-12-31T06:01:50.2121882+00:00" finish="2026-12-31T06:01:52.2014948+00:00" />
+  <TestSettings name="default" id="359b090f-7ea4-4189-91ba-707fe96d9f4a">
+    <Deployment runDeploymentRoot="_ace_2026-12-31_06_01_51" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="c743fad9-686b-4027-a0b1-5e2e8f98ead6" testId="ad5c4146-712f-b751-7d7d-d9e97b7b9be8" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch" computerName="ace" duration="00:00:00.0317700" startTime="2026-12-31T06:01:51.8702226+00:00" endTime="2026-12-31T06:01:51.8702228+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c743fad9-686b-4027-a0b1-5e2e8f98ead6" />
+    <UnitTestResult executionId="d5b0700e-0c0c-474e-bcdb-f56f78aae695" testId="7cf4a59b-205c-aac3-c269-ec854ab6239b" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T03_LegacyReadingAckAndSensorCalibration_Preserved" computerName="ace" duration="00:00:00.0207699" startTime="2026-12-31T06:01:52.0790541+00:00" endTime="2026-12-31T06:01:52.0790542+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d5b0700e-0c0c-474e-bcdb-f56f78aae695" />
+    <UnitTestResult executionId="c4b1d1c4-f8a9-407c-a275-772fda918826" testId="d064bf7b-e7cd-f7ec-f4ad-bf585ef2e405" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T12_R5_SignalRRealTimeBroadcastAndApiLatency" computerName="ace" duration="00:00:00.0157396" startTime="2026-12-31T06:01:51.8875214+00:00" endTime="2026-12-31T06:01:51.8875216+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c4b1d1c4-f8a9-407c-a275-772fda918826" />
+    <UnitTestResult executionId="dd9a4e3f-6e9a-4627-9ca4-9b88eda42829" testId="dd58ffcb-e90d-73e4-5d34-76fc325744aa" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T07_R2_OptimisticConcurrencyLock_ParallelRaceExactlyOneWins" computerName="ace" duration="00:00:00.0718714" startTime="2026-12-31T06:01:51.0904977+00:00" endTime="2026-12-31T06:01:51.0904978+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dd9a4e3f-6e9a-4627-9ca4-9b88eda42829" />
+    <UnitTestResult executionId="4ba370c4-f014-4506-917d-3984e54ccf63" testId="006ea2ec-55d0-2750-bb1e-e4ec63b33763" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers" computerName="ace" duration="00:00:00.1906185" startTime="2026-12-31T06:01:50.8532507+00:00" endTime="2026-12-31T06:01:50.8532687+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4ba370c4-f014-4506-917d-3984e54ccf63" />
+    <UnitTestResult executionId="3e45cf86-0845-439d-8d1a-f16a28d73934" testId="83a70148-074a-bd26-59d0-0abb18a38d08" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T13_LegacyAndAlertAck_CapacityOverflowFiltersAndAlertDeactivation" computerName="ace" duration="00:00:00.1337540" startTime="2026-12-31T06:01:52.0235335+00:00" endTime="2026-12-31T06:01:52.0235340+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3e45cf86-0845-439d-8d1a-f16a28d73934" />
+    <UnitTestResult executionId="4bee08d8-aedc-47ea-9c2d-92c381129d44" testId="c8ff8c28-f73d-5f1a-2978-cff2937acb6e" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T14_R2_RejectionTransitions_FreezeAndUnfreezeRejections" computerName="ace" duration="00:00:00.0360152" startTime="2026-12-31T06:01:51.3024814+00:00" endTime="2026-12-31T06:01:51.3024815+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bee08d8-aedc-47ea-9c2d-92c381129d44" />
+    <UnitTestResult executionId="adeb06ff-7b13-48ab-b753-2d2f31c9b84a" testId="030f5f0e-4045-2bc3-223b-b992e0d18c69" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T08_R3_TransactionalZoneTransferAndTraceability" computerName="ace" duration="00:00:00.0531883" startTime="2026-12-31T06:01:52.1320725+00:00" endTime="2026-12-31T06:01:52.1320726+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="adeb06ff-7b13-48ab-b753-2d2f31c9b84a" />
+    <UnitTestResult executionId="4f0792f7-de68-42cc-9684-2c61d8349bf0" testId="ea223811-d5c0-3a84-4a47-497d3a6afc27" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T09_R3_TransferGuards_FrozenAndOverCapacityRejected" computerName="ace" duration="00:00:00.0748550" startTime="2026-12-31T06:01:51.8395022+00:00" endTime="2026-12-31T06:01:51.8395024+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4f0792f7-de68-42cc-9684-2c61d8349bf0" />
+    <UnitTestResult executionId="4c511ddf-19cd-49f9-a6a0-33d9240091ad" testId="9196c001-176b-f5b9-7229-e23ecb3bc411" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement" computerName="ace" duration="00:00:00.0334924" startTime="2026-12-31T06:01:52.0567321+00:00" endTime="2026-12-31T06:01:52.0567326+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c511ddf-19cd-49f9-a6a0-33d9240091ad" />
+    <UnitTestResult executionId="17f75442-23be-428b-a57f-07b3f242c19b" testId="69c90602-72db-a27f-af55-48f020ba7527" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T01_Legacy14Features_HealthSeedAndReadEndpoints_Preserved" computerName="ace" duration="00:00:00.0630344" startTime="2026-12-31T06:01:51.2652740+00:00" endTime="2026-12-31T06:01:51.2652741+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="17f75442-23be-428b-a57f-07b3f242c19b" />
+    <UnitTestResult executionId="d1af8ebf-f2e7-484d-9e17-fd198fd6b9c9" testId="f970bf5e-59b2-90ef-382b-9ad7148bcede" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T16_R5_SignalRZoneGroupAndMultiEventBroadcasts" computerName="ace" duration="00:00:00.4605260" startTime="2026-12-31T06:01:51.7624746+00:00" endTime="2026-12-31T06:01:51.7624748+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1af8ebf-f2e7-484d-9e17-fd198fd6b9c9" />
+    <UnitTestResult executionId="83d5b7ca-8b1a-4b32-b090-9a1804a2fc2b" testId="3085e877-b8db-4b48-92c0-732df9fe26a8" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T05_R1_SilenceWindowSuppressesWarningButBypassesCritical" computerName="ace" duration="00:00:00.1641543" startTime="2026-12-31T06:01:51.0180397+00:00" endTime="2026-12-31T06:01:51.0180398+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="83d5b7ca-8b1a-4b32-b090-9a1804a2fc2b" />
+    <UnitTestResult executionId="6dae404d-5f8b-4aa4-ace0-290cfaba0a8e" testId="52f80227-0cc3-a2bc-c325-94102c28c365" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T02_LegacyBatchCreateDuplicateGuardAndQualityReport_Preserved" computerName="ace" duration="00:00:00.0285538" startTime="2026-12-31T06:01:51.1191568+00:00" endTime="2026-12-31T06:01:51.1191569+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6dae404d-5f8b-4aa4-ace0-290cfaba0a8e" />
+    <UnitTestResult executionId="8acc85f2-526e-4fbe-a4ef-47d5c0739cc0" testId="a9cbd976-c61b-26ba-7aed-6d0210d99f0f" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T04_R1_TieredAlertsAndConsecutiveWarningEscalation" computerName="ace" duration="00:00:00.0469829" startTime="2026-12-31T06:01:51.1682517+00:00" endTime="2026-12-31T06:01:51.1682519+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8acc85f2-526e-4fbe-a4ef-47d5c0739cc0" />
+    <UnitTestResult executionId="27580394-2699-46e7-a5ff-a41b7ccd0f76" testId="cc7decc2-bb34-f8c8-a021-9387a2ef22c2" testName="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T10_R4_CsvIdempotentImportReplayAndKeyConflict" computerName="ace" duration="00:00:00.0347517" startTime="2026-12-31T06:01:51.2017341+00:00" endTime="2026-12-31T06:01:51.2017343+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="27580394-2699-46e7-a5ff-a41b7ccd0f76" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T05_R1_SilenceWindowSuppressesWarningButBypassesCritical" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="3085e877-b8db-4b48-92c0-732df9fe26a8">
+      <Execution id="83d5b7ca-8b1a-4b32-b090-9a1804a2fc2b" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T05_R1_SilenceWindowSuppressesWarningButBypassesCritical" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="ad5c4146-712f-b751-7d7d-d9e97b7b9be8">
+      <Execution id="c743fad9-686b-4027-a0b1-5e2e8f98ead6" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T11_R4_CsvImportCoupledWithSilenceWindowAndFrozenBatch" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T01_Legacy14Features_HealthSeedAndReadEndpoints_Preserved" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="69c90602-72db-a27f-af55-48f020ba7527">
+      <Execution id="17f75442-23be-428b-a57f-07b3f242c19b" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T01_Legacy14Features_HealthSeedAndReadEndpoints_Preserved" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="9196c001-176b-f5b9-7229-e23ecb3bc411">
+      <Execution id="4c511ddf-19cd-49f9-a6a0-33d9240091ad" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T06_R2_DualControlFreezeUnfreezeAndSoDEnforcement" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T03_LegacyReadingAckAndSensorCalibration_Preserved" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="7cf4a59b-205c-aac3-c269-ec854ab6239b">
+      <Execution id="d5b0700e-0c0c-474e-bcdb-f56f78aae695" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T03_LegacyReadingAckAndSensorCalibration_Preserved" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T08_R3_TransactionalZoneTransferAndTraceability" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="030f5f0e-4045-2bc3-223b-b992e0d18c69">
+      <Execution id="adeb06ff-7b13-48ab-b753-2d2f31c9b84a" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T08_R3_TransactionalZoneTransferAndTraceability" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T12_R5_SignalRRealTimeBroadcastAndApiLatency" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="d064bf7b-e7cd-f7ec-f4ad-bf585ef2e405">
+      <Execution id="c4b1d1c4-f8a9-407c-a275-772fda918826" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T12_R5_SignalRRealTimeBroadcastAndApiLatency" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T14_R2_RejectionTransitions_FreezeAndUnfreezeRejections" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="c8ff8c28-f73d-5f1a-2978-cff2937acb6e">
+      <Execution id="4bee08d8-aedc-47ea-9c2d-92c381129d44" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T14_R2_RejectionTransitions_FreezeAndUnfreezeRejections" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T02_LegacyBatchCreateDuplicateGuardAndQualityReport_Preserved" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="52f80227-0cc3-a2bc-c325-94102c28c365">
+      <Execution id="6dae404d-5f8b-4aa4-ace0-290cfaba0a8e" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T02_LegacyBatchCreateDuplicateGuardAndQualityReport_Preserved" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T07_R2_OptimisticConcurrencyLock_ParallelRaceExactlyOneWins" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="dd58ffcb-e90d-73e4-5d34-76fc325744aa">
+      <Execution id="dd9a4e3f-6e9a-4627-9ca4-9b88eda42829" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T07_R2_OptimisticConcurrencyLock_ParallelRaceExactlyOneWins" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T09_R3_TransferGuards_FrozenAndOverCapacityRejected" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="ea223811-d5c0-3a84-4a47-497d3a6afc27">
+      <Execution id="4f0792f7-de68-42cc-9684-2c61d8349bf0" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T09_R3_TransferGuards_FrozenAndOverCapacityRejected" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T10_R4_CsvIdempotentImportReplayAndKeyConflict" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="cc7decc2-bb34-f8c8-a021-9387a2ef22c2">
+      <Execution id="27580394-2699-46e7-a5ff-a41b7ccd0f76" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T10_R4_CsvIdempotentImportReplayAndKeyConflict" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T04_R1_TieredAlertsAndConsecutiveWarningEscalation" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="a9cbd976-c61b-26ba-7aed-6d0210d99f0f">
+      <Execution id="8acc85f2-526e-4fbe-a4ef-47d5c0739cc0" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T04_R1_TieredAlertsAndConsecutiveWarningEscalation" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T16_R5_SignalRZoneGroupAndMultiEventBroadcasts" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="f970bf5e-59b2-90ef-382b-9ad7148bcede">
+      <Execution id="d1af8ebf-f2e7-484d-9e17-fd198fd6b9c9" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T16_R5_SignalRZoneGroupAndMultiEventBroadcasts" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T13_LegacyAndAlertAck_CapacityOverflowFiltersAndAlertDeactivation" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="83a70148-074a-bd26-59d0-0abb18a38d08">
+      <Execution id="3e45cf86-0845-439d-8d1a-f16a28d73934" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T13_LegacyAndAlertAck_CapacityOverflowFiltersAndAlertDeactivation" />
+    </UnitTest>
+    <UnitTest name="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests.T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers" storage="/repo/verifier/coldchainpulse.verifier.tests/bin/release/net8.0/coldchainpulse.verifier.tests.dll" id="006ea2ec-55d0-2750-bb1e-e4ec63b33763">
+      <Execution id="4ba370c4-f014-4506-917d-3984e54ccf63" />
+      <TestMethod codeBase="/repo/verifier/ColdChainPulse.Verifier.Tests/bin/Release/net8.0/ColdChainPulse.Verifier.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ColdChainPulse.Verifier.Tests.BlackBoxVerificationTests" name="T15_R4_TextCsvCrlfNormalizationNanRejectionAndBlankLineRowNumbers" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ad5c4146-712f-b751-7d7d-d9e97b7b9be8" executionId="c743fad9-686b-4027-a0b1-5e2e8f98ead6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7cf4a59b-205c-aac3-c269-ec854ab6239b" executionId="d5b0700e-0c0c-474e-bcdb-f56f78aae695" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d064bf7b-e7cd-f7ec-f4ad-bf585ef2e405" executionId="c4b1d1c4-f8a9-407c-a275-772fda918826" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dd58ffcb-e90d-73e4-5d34-76fc325744aa" executionId="dd9a4e3f-6e9a-4627-9ca4-9b88eda42829" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="006ea2ec-55d0-2750-bb1e-e4ec63b33763" executionId="4ba370c4-f014-4506-917d-3984e54ccf63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83a70148-074a-bd26-59d0-0abb18a38d08" executionId="3e45cf86-0845-439d-8d1a-f16a28d73934" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8ff8c28-f73d-5f1a-2978-cff2937acb6e" executionId="4bee08d8-aedc-47ea-9c2d-92c381129d44" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="030f5f0e-4045-2bc3-223b-b992e0d18c69" executionId="adeb06ff-7b13-48ab-b753-2d2f31c9b84a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ea223811-d5c0-3a84-4a47-497d3a6afc27" executionId="4f0792f7-de68-42cc-9684-2c61d8349bf0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9196c001-176b-f5b9-7229-e23ecb3bc411" executionId="4c511ddf-19cd-49f9-a6a0-33d9240091ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69c90602-72db-a27f-af55-48f020ba7527" executionId="17f75442-23be-428b-a57f-07b3f242c19b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f970bf5e-59b2-90ef-382b-9ad7148bcede" executionId="d1af8ebf-f2e7-484d-9e17-fd198fd6b9c9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3085e877-b8db-4b48-92c0-732df9fe26a8" executionId="83d5b7ca-8b1a-4b32-b090-9a1804a2fc2b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="52f80227-0cc3-a2bc-c325-94102c28c365" executionId="6dae404d-5f8b-4aa4-ace0-290cfaba0a8e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a9cbd976-c61b-26ba-7aed-6d0210d99f0f" executionId="8acc85f2-526e-4fbe-a4ef-47d5c0739cc0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cc7decc2-bb34-f8c8-a021-9387a2ef22c2" executionId="27580394-2699-46e7-a5ff-a41b7ccd0f76" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="16" executed="16" passed="16" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.06]   Discovering: ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:00.09]   Discovered:  ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:00.09]   Starting:    ColdChainPulse.Verifier.Tests
+[xUnit.net 00:00:01.60]   Finished:    ColdChainPulse.Verifier.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

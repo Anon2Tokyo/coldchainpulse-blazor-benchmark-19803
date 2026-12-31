@@ -29,7 +29,7 @@ public sealed class AltColdChainRepository
     }
 
     private static DateTime NormalizeUtc(DateTime dt) => dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() : DateTime.SpecifyKind(dt, DateTimeKind.Utc);
-    private static DateTime ParseUtc(string s) => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
+    private static DateTime ParseUtc(string s) => DateTime.SpecifyKind(DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal), DateTimeKind.Utc);
     private static DateTime? ParseNullableUtc(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : ParseUtc(r.GetString(i));
     private static string? GetNullableString(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
@@ -124,7 +124,7 @@ public sealed class AltColdChainRepository
             WHERE 1=1
             """);
         if (zoneId.HasValue) { sb.Append(" AND a.ZoneId=@z"); cmd.Parameters.AddWithValue("@z", zoneId.Value); }
-        if (!string.IsNullOrWhiteSpace(severity)) { sb.Append(" AND a.Severity=@sev"); cmd.Parameters.AddWithValue("@sev", severity); }
+        if (!string.IsNullOrWhiteSpace(severity)) { sb.Append(" AND LOWER(a.Severity)=LOWER(@sev)"); cmd.Parameters.AddWithValue("@sev", severity.Trim()); }
         if (activeOnly == true) sb.Append(" AND a.IsActive=1");
         if (!includeSuppressed) sb.Append(" AND a.SuppressedBySilence=0");
         sb.Append(" ORDER BY a.TriggeredAtUtc DESC, a.Id DESC;");
@@ -154,11 +154,12 @@ public sealed class AltColdChainRepository
             FROM VaccineBatches b JOIN StorageZones z ON z.Id = b.ZoneId WHERE 1=1
             """);
         if (zoneId.HasValue) { sb.Append(" AND b.ZoneId=@z"); cmd.Parameters.AddWithValue("@z", zoneId.Value); }
-        if (!string.IsNullOrWhiteSpace(status)) { sb.Append(" AND b.Status=@st"); cmd.Parameters.AddWithValue("@st", status); }
+        if (!string.IsNullOrWhiteSpace(status)) { sb.Append(" AND LOWER(b.Status)=LOWER(@st)"); cmd.Parameters.AddWithValue("@st", status.Trim()); }
         if (!string.IsNullOrWhiteSpace(search))
         {
-            sb.Append(" AND (LOWER(b.BatchCode) LIKE @q OR LOWER(b.VaccineName) LIKE @q OR LOWER(b.Manufacturer) LIKE @q)");
-            cmd.Parameters.AddWithValue("@q", $"%{search.Trim().ToLowerInvariant()}%");
+            var escaped = search.Trim().ToLowerInvariant().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+            sb.Append(" AND (LOWER(b.BatchCode) LIKE @q ESCAPE '\\' OR LOWER(b.VaccineName) LIKE @q ESCAPE '\\' OR LOWER(b.Manufacturer) LIKE @q ESCAPE '\\')");
+            cmd.Parameters.AddWithValue("@q", $"%{escaped}%");
         }
         sb.Append(" ORDER BY b.Id;");
         cmd.CommandText = sb.ToString();
@@ -187,10 +188,24 @@ public sealed class AltColdChainRepository
             FROM VaccineBatches b JOIN StorageZones z ON z.Id = b.ZoneId WHERE b.Id=@id;
             """;
         cmd.Parameters.AddWithValue("@id", id);
-        await using var r = await cmd.ExecuteReaderAsync(ct);
-        if (!await r.ReadAsync(ct)) return null;
+        int bId, bZoneId, bVials, bRv;
+        string bCode, bVaccine, bMfg, bZoneCode, bZoneName, bStatus;
+        string? bFReqBy, bFReason, bFAppBy, bUReqBy, bUReason, bUAppBy;
+        DateTime? bFReqAt, bFAppAt, bUReqAt, bUAppAt;
+        DateTime bExp, bCreated;
+        await using (var r = await cmd.ExecuteReaderAsync(ct))
+        {
+            if (!await r.ReadAsync(ct)) return null;
+            bId = r.GetInt32(0); bCode = r.GetString(1); bVaccine = r.GetString(2); bMfg = r.GetString(3);
+            bZoneId = r.GetInt32(4); bZoneCode = r.GetString(5); bZoneName = r.GetString(6);
+            bVials = r.GetInt32(7); bStatus = r.GetString(8); bRv = r.GetInt32(9);
+            bFReqBy = GetNullableString(r, 10); bFReason = GetNullableString(r, 11); bFReqAt = ParseNullableUtc(r, 12);
+            bFAppBy = GetNullableString(r, 13); bFAppAt = ParseNullableUtc(r, 14);
+            bUReqBy = GetNullableString(r, 15); bUReason = GetNullableString(r, 16); bUReqAt = ParseNullableUtc(r, 17);
+            bUAppBy = GetNullableString(r, 18); bUAppAt = ParseNullableUtc(r, 19);
+            bExp = ParseUtc(r.GetString(20)); bCreated = ParseUtc(r.GetString(21));
+        }
 
-        var bCode = r.GetString(1);
         var readings = new List<ReadingView>();
         await using (var rcmd = conn.CreateCommand())
         {
@@ -215,13 +230,13 @@ public sealed class AltColdChainRepository
         var transfers = await GetTransfersInternalAsync(conn, id, bCode, ct);
 
         return new BatchDetailView(
-            r.GetInt32(0), bCode, r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetString(5), r.GetString(6),
-            r.GetInt32(7), r.GetString(8), r.GetInt32(9),
-            GetNullableString(r, 10), GetNullableString(r, 11), ParseNullableUtc(r, 12),
-            GetNullableString(r, 13), ParseNullableUtc(r, 14),
-            GetNullableString(r, 15), GetNullableString(r, 16), ParseNullableUtc(r, 17),
-            GetNullableString(r, 18), ParseNullableUtc(r, 19),
-            ParseUtc(r.GetString(20)), ParseUtc(r.GetString(21)), readings, transfers);
+            bId, bCode, bVaccine, bMfg, bZoneId, bZoneCode, bZoneName,
+            bVials, bStatus, bRv,
+            bFReqBy, bFReason, bFReqAt,
+            bFAppBy, bFAppAt,
+            bUReqBy, bUReason, bUReqAt,
+            bUAppBy, bUAppAt,
+            bExp, bCreated, readings, transfers);
     }
 
     private static async Task<List<TransferView>> GetTransfersInternalAsync(SqliteConnection conn, int batchId, string batchCode, CancellationToken ct)
@@ -309,6 +324,10 @@ public sealed class AltColdChainRepository
             dto = new BatchSummaryView(id, code, req.VaccineName.Trim(), mfg, req.ZoneId, zCode, zName, req.VialCount, "Active", 1, exp, now, null, null);
             evt = new EventEnvelope("BatchCreated", id, code, req.ZoneId, zCode, 1, "Info", summary, now);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while creating batch due to a concurrent update or uniqueness constraint.", null);
+        }
         finally { _writeLock.Release(); }
 
         await _bus.PublishAsync(evt, ct);
@@ -321,7 +340,7 @@ public sealed class AltColdChainRepository
     {
         if (!double.IsFinite(tempC)) throw new ArgumentOutOfRangeException(nameof(tempC), "Temperature must be finite.");
         if (tempC >= minC && tempC <= maxC)
-            return (false, "Normal", false, false, false, false, $"Normal reading {tempC:F2}C for {batchCode}.");
+            return (false, "Normal", false, false, false, false, string.Create(CultureInfo.InvariantCulture, $"Normal reading {tempC:F2}C for {batchCode}."));
 
         bool directCrit = tempC < (minC - critOffset) || tempC > (maxC + critOffset);
         string sev = directCrit ? "Critical" : "Warning";
@@ -337,8 +356,10 @@ public sealed class AltColdChainRepository
         bool bypassed = inSilence && sev == "Critical";
         bool active = !suppressed;
         string msg = escalated
-            ? $"CRITICAL (escalated): {batchCode} at {tempC:F2}C in {zoneCode}"
-            : $"{sev.ToUpperInvariant()}: {batchCode} at {tempC:F2}C in {zoneCode}";
+            ? string.Create(CultureInfo.InvariantCulture, $"CRITICAL (escalated from consecutive Warning): {batchCode} at {tempC:F2}C in {zoneCode}")
+            : string.Create(CultureInfo.InvariantCulture, $"{sev.ToUpperInvariant()}: {batchCode} at {tempC:F2}C in {zoneCode}");
+        if (suppressed) msg += " [Suppressed by silence window]";
+        if (bypassed) msg += " [Bypassed silence window - safety floor]";
         return (true, sev, escalated, suppressed, bypassed, active, msg);
     }
 
@@ -372,14 +393,27 @@ public sealed class AltColdChainRepository
             }
 
             string sCode;
+            int sZoneId;
             await using (var scmd = conn.CreateCommand())
             {
                 scmd.Transaction = tx;
-                scmd.CommandText = "SELECT SensorCode FROM SensorDevices WHERE Id=@id;";
+                scmd.CommandText = "SELECT SensorCode, ZoneId FROM SensorDevices WHERE Id=@id;";
                 scmd.Parameters.AddWithValue("@id", req.SensorId);
-                var obj = await scmd.ExecuteScalarAsync(ct);
-                if (obj is null) return (false, 404, "Sensor not found.", null);
-                sCode = obj.ToString()!;
+                await using var sr = await scmd.ExecuteReaderAsync(ct);
+                if (!await sr.ReadAsync(ct)) return (false, 404, "Sensor not found.", null);
+                sCode = sr.GetString(0);
+                sZoneId = sr.GetInt32(1);
+            }
+            if (sZoneId != zId) return (false, 400, $"Sensor '{sCode}' belongs to a different zone than batch '{bCode}'.", null);
+
+            string? lastTransferUtc = null;
+            await using (var ltcmd = conn.CreateCommand())
+            {
+                ltcmd.Transaction = tx;
+                ltcmd.CommandText = "SELECT MAX(TransferredAtUtc) FROM BatchTransferRecords WHERE BatchId=@b;";
+                ltcmd.Parameters.AddWithValue("@b", batchId);
+                var lto = await ltcmd.ExecuteScalarAsync(ct);
+                if (lto is not null && lto != DBNull.Value) lastTransferUtc = lto.ToString();
             }
 
             var recUtc = req.RecordedAtUtc.HasValue ? NormalizeUtc(req.RecordedAtUtc.Value) : DateTime.UtcNow;
@@ -387,9 +421,12 @@ public sealed class AltColdChainRepository
             await using (var pcmd = conn.CreateCommand())
             {
                 pcmd.Transaction = tx;
-                pcmd.CommandText = "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc <= @dt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;";
+                pcmd.CommandText = lastTransferUtc is not null
+                    ? "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc <= @dt AND RecordedAtUtc >= @lt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;"
+                    : "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc <= @dt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;";
                 pcmd.Parameters.AddWithValue("@b", batchId);
                 pcmd.Parameters.AddWithValue("@dt", recUtc.ToString("O"));
+                if (lastTransferUtc is not null) pcmd.Parameters.AddWithValue("@lt", lastTransferUtc);
                 var o = await pcmd.ExecuteScalarAsync(ct);
                 if (o is not null && o != DBNull.Value) prevSev = o.ToString();
             }
@@ -457,7 +494,7 @@ public sealed class AltColdChainRepository
             sel.Transaction = tx;
             sel.CommandText = """
                 SELECT tr.Id, tr.BatchId, b.BatchCode, b.ZoneId, z.Code, b.RowVersion, tr.SensorId, s.SensorCode,
-                       tr.TemperatureC, tr.HumidityPct, tr.Inspector, tr.Notes, tr.RecordedAtUtc, tr.IsOutOfRange, tr.Severity, tr.RecordedWhileFrozen
+                       tr.TemperatureC, tr.HumidityPct, tr.Inspector, tr.Notes, tr.RecordedAtUtc, tr.IsOutOfRange, tr.Severity, tr.RecordedWhileFrozen, tr.IsAcknowledged
                 FROM TemperatureReadings tr
                 JOIN VaccineBatches b ON b.Id = tr.BatchId
                 JOIN StorageZones z ON z.Id = b.ZoneId
@@ -469,15 +506,16 @@ public sealed class AltColdChainRepository
             string bCode, zCode, sCode, insp, notes, sev;
             double temp, hum;
             DateTime recUtc;
-            bool oor, frz;
+            bool oor, frz, alreadyAck;
             await using (var r = await sel.ExecuteReaderAsync(ct))
             {
                 if (!await r.ReadAsync(ct)) return (false, 404, "Reading not found.", null);
                 bId = r.GetInt32(1); bCode = r.GetString(2); zId = r.GetInt32(3); zCode = r.GetString(4); rv = r.GetInt32(5);
                 sId = r.GetInt32(6); sCode = r.GetString(7); temp = r.GetDouble(8); hum = r.GetDouble(9);
                 insp = r.GetString(10); notes = r.GetString(11); recUtc = ParseUtc(r.GetString(12));
-                oor = r.GetInt32(13) != 0; sev = r.GetString(14); frz = r.GetInt32(15) != 0;
+                oor = r.GetInt32(13) != 0; sev = r.GetString(14); frz = r.GetInt32(15) != 0; alreadyAck = r.GetInt32(16) != 0;
             }
+            if (alreadyAck) return (false, 409, "Reading is already acknowledged.", null);
 
             var ackBy = req.OperatorId.Trim();
             var ackAt = DateTime.UtcNow;
@@ -678,6 +716,15 @@ public sealed class AltColdChainRepository
                 if (await u.ExecuteNonQueryAsync(ct) == 0) return (false, 409, "Optimistic concurrency conflict.", null);
             }
 
+            await using (var au = conn.CreateCommand())
+            {
+                au.Transaction = tx;
+                au.CommandText = "UPDATE AlertRecords SET ZoneId = @to WHERE BatchId = @b AND IsActive = 1;";
+                au.Parameters.AddWithValue("@to", req.TargetZoneId);
+                au.Parameters.AddWithValue("@b", batchId);
+                await au.ExecuteNonQueryAsync(ct);
+            }
+
             var now = DateTime.UtcNow;
             var op = req.OperatorId.Trim();
             var rsn = req.Reason.Trim();
@@ -701,6 +748,10 @@ public sealed class AltColdChainRepository
             dto = new TransferView(tId, batchId, bCode, fromZoneId, fromCode, req.TargetZoneId, toCode, vials, op, rsn, rv + 1, now);
             evt = new EventEnvelope("BatchTransferred", batchId, bCode, req.TargetZoneId, toCode, rv + 1, "Info", summary, now);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while transferring batch due to a concurrent update or constraint.", null);
+        }
         finally { _writeLock.Release(); }
 
         await _bus.PublishAsync(evt, ct);
@@ -710,10 +761,11 @@ public sealed class AltColdChainRepository
     public async Task<(bool Ok, int Code, string? Err, CsvImportView? Data)> ImportReadingsCsvAsync(string key, string csvContent, string operatorId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(key)) return (false, 400, "Idempotency-Key is required.", null);
-        if (string.IsNullOrWhiteSpace(csvContent)) return (false, 400, "CSV content cannot be empty.", null);
-
         var cleanKey = key.Trim();
-        var norm = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").Trim();
+        if (cleanKey.Length > 128 || cleanKey.Any(ch => ch < 0x20 || ch == 0x7F))
+            return (false, 400, "Invalid Idempotency-Key (max 128 printable characters).", null);
+        if (string.IsNullOrWhiteSpace(csvContent)) return (false, 400, "CSV content cannot be empty.", null);
+        var norm = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").TrimStart('\uFEFF').TrimEnd('\n');
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(norm))).ToLowerInvariant();
         var actor = string.IsNullOrWhiteSpace(operatorId) ? "csv-importer" : operatorId.Trim();
 
@@ -745,49 +797,52 @@ public sealed class AltColdChainRepository
             }
 
             var lines = norm.Split('\n', StringSplitOptions.None);
-            if (lines.Length < 2) return (false, 400, "CSV must include header and at least one row.", null);
-            if (!lines[0].Trim().ToLowerInvariant().StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
+            int headerIdx = Array.FindIndex(lines, l => !string.IsNullOrWhiteSpace(l));
+            if (headerIdx < 0 || headerIdx + 1 >= lines.Length) return (false, 400, "CSV must include header and at least one row.", null);
+            if (!lines[headerIdx].TrimStart('\uFEFF').Trim().ToLowerInvariant().StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
                 return (false, 400, "Invalid CSV header.", null);
 
             var errors = new List<CsvErrView>();
-            int total = lines.Skip(1).Count(l => !string.IsNullOrWhiteSpace(l));
+            int total = lines.Skip(headerIdx + 1).Count(l => !string.IsNullOrWhiteSpace(l));
             if (total == 0) return (false, 400, "CSV must include header and at least one row.", null);
             int imported = 0, alerts = 0, suppressed = 0;
 
-            for (int i = 1; i < lines.Length; i++)
+            for (int i = headerIdx + 1; i < lines.Length; i++)
             {
                 if (string.IsNullOrWhiteSpace(lines[i])) continue;
                 int rowNum = i + 1;
-                var cols = lines[i].Split(',');
-                if (cols.Length < 6) { errors.Add(new CsvErrView(rowNum, "Expected 6 columns.")); continue; }
+                var (parsedOk, cols, parseError) = ParseCsvLine(lines[i]);
+                if (!parsedOk) { errors.Add(new CsvErrView(rowNum, parseError ?? "Malformed CSV row.")); continue; }
+                if (cols.Count < 6) { errors.Add(new CsvErrView(rowNum, "Expected 6 comma-separated columns.")); continue; }
                 var bCode = cols[0].Trim(); var sCode = cols[1].Trim();
 
                 int bId = 0, zId = 0;
-                string bStatus = "", zCode = "";
+                string canonicalBatchCode = "", bStatus = "", zCode = "";
                 double zMin = 0, zMax = 0, zCrit = 5;
                 DateTime? silS = null, silE = null;
                 await using (var bc = conn.CreateCommand())
                 {
                     bc.Transaction = tx;
-                    bc.CommandText = "SELECT b.Id, b.Status, b.ZoneId, z.Code, z.NormalMinC, z.NormalMaxC, z.CriticalOffsetC, z.SilenceStartUtc, z.SilenceEndUtc FROM VaccineBatches b JOIN StorageZones z ON z.Id=b.ZoneId WHERE LOWER(b.BatchCode)=LOWER(@c);";
+                    bc.CommandText = "SELECT b.Id, b.BatchCode, b.Status, b.ZoneId, z.Code, z.NormalMinC, z.NormalMaxC, z.CriticalOffsetC, z.SilenceStartUtc, z.SilenceEndUtc FROM VaccineBatches b JOIN StorageZones z ON z.Id=b.ZoneId WHERE LOWER(b.BatchCode)=LOWER(@c);";
                     bc.Parameters.AddWithValue("@c", bCode);
                     await using var br = await bc.ExecuteReaderAsync(ct);
                     if (!await br.ReadAsync(ct)) { errors.Add(new CsvErrView(rowNum, $"Unknown batch_code '{bCode}'.")); continue; }
-                    bId = br.GetInt32(0); bStatus = br.GetString(1); zId = br.GetInt32(2); zCode = br.GetString(3);
-                    zMin = br.GetDouble(4); zMax = br.GetDouble(5); zCrit = br.GetDouble(6);
-                    silS = ParseNullableUtc(br, 7); silE = ParseNullableUtc(br, 8);
+                    bId = br.GetInt32(0); canonicalBatchCode = br.GetString(1); bStatus = br.GetString(2); zId = br.GetInt32(3); zCode = br.GetString(4);
+                    zMin = br.GetDouble(5); zMax = br.GetDouble(6); zCrit = br.GetDouble(7);
+                    silS = ParseNullableUtc(br, 8); silE = ParseNullableUtc(br, 9);
                 }
 
-                int sId;
+                int sId, sZoneId;
                 await using (var sc = conn.CreateCommand())
                 {
                     sc.Transaction = tx;
-                    sc.CommandText = "SELECT Id FROM SensorDevices WHERE LOWER(SensorCode)=LOWER(@c);";
+                    sc.CommandText = "SELECT Id, ZoneId FROM SensorDevices WHERE LOWER(SensorCode)=LOWER(@c);";
                     sc.Parameters.AddWithValue("@c", sCode);
-                    var o = await sc.ExecuteScalarAsync(ct);
-                    if (o is null) { errors.Add(new CsvErrView(rowNum, $"Unknown sensor_code '{sCode}'.")); continue; }
-                    sId = Convert.ToInt32(o);
+                    await using var sr = await sc.ExecuteReaderAsync(ct);
+                    if (!await sr.ReadAsync(ct)) { errors.Add(new CsvErrView(rowNum, $"Unknown sensor_code '{sCode}'.")); continue; }
+                    sId = sr.GetInt32(0); sZoneId = sr.GetInt32(1);
                 }
+                if (sZoneId != zId) { errors.Add(new CsvErrView(rowNum, $"Sensor '{sCode}' belongs to a different zone than batch '{canonicalBatchCode}'.")); continue; }
 
                 if (!double.TryParse(cols[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var tempC) || !double.IsFinite(tempC) || tempC < -100 || tempC > 60)
                 { errors.Add(new CsvErrView(rowNum, "Invalid temperature_c.")); continue; }
@@ -795,21 +850,35 @@ public sealed class AltColdChainRepository
                 { errors.Add(new CsvErrView(rowNum, "Invalid humidity_pct.")); continue; }
                 if (!DateTime.TryParse(cols[4].Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var recUtc))
                 { errors.Add(new CsvErrView(rowNum, "Invalid recorded_at_utc.")); continue; }
+                recUtc = DateTime.SpecifyKind(recUtc, DateTimeKind.Utc);
                 var insp = cols[5].Trim();
                 if (string.IsNullOrWhiteSpace(insp)) { errors.Add(new CsvErrView(rowNum, "Inspector required.")); continue; }
+
+                string? lastTransferUtc = null;
+                await using (var ltc = conn.CreateCommand())
+                {
+                    ltc.Transaction = tx;
+                    ltc.CommandText = "SELECT MAX(TransferredAtUtc) FROM BatchTransferRecords WHERE BatchId=@b;";
+                    ltc.Parameters.AddWithValue("@b", bId);
+                    var lto = await ltc.ExecuteScalarAsync(ct);
+                    if (lto is not null && lto != DBNull.Value) lastTransferUtc = lto.ToString();
+                }
 
                 string? prevSev = null;
                 await using (var pc = conn.CreateCommand())
                 {
                     pc.Transaction = tx;
-                    pc.CommandText = "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc<=@dt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;";
+                    pc.CommandText = lastTransferUtc is not null
+                        ? "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc<=@dt AND RecordedAtUtc>=@lt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;"
+                        : "SELECT Severity FROM TemperatureReadings WHERE BatchId=@b AND RecordedAtUtc<=@dt ORDER BY RecordedAtUtc DESC, Id DESC LIMIT 1;";
                     pc.Parameters.AddWithValue("@b", bId); pc.Parameters.AddWithValue("@dt", recUtc.ToString("O"));
+                    if (lastTransferUtc is not null) pc.Parameters.AddWithValue("@lt", lastTransferUtc);
                     var o = await pc.ExecuteScalarAsync(ct);
                     if (o is not null && o != DBNull.Value) prevSev = o.ToString();
                 }
 
                 var rTemp = Math.Round(tempC, 2);
-                var eval = EvaluateThreshold(bCode, zCode, zMin, zMax, zCrit, silS, silE, rTemp, recUtc, prevSev);
+                var eval = EvaluateThreshold(canonicalBatchCode, zCode, zMin, zMax, zCrit, silS, silE, rTemp, recUtc, prevSev);
 
                 int rId;
                 await using (var rins = conn.CreateCommand())
@@ -864,6 +933,10 @@ public sealed class AltColdChainRepository
 
             res = new CsvImportView(jobId, cleanKey, hash, false, total, imported, errors.Count, alerts, suppressed, errors);
             evt = new EventEnvelope("CsvImportCompleted", null, null, null, null, null, alerts > 0 ? "Warning" : "Info", summary, DateTime.UtcNow);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while importing CSV due to a concurrent update or idempotency constraint.", null);
         }
         finally { _writeLock.Release(); }
 
@@ -949,9 +1022,9 @@ public sealed class AltColdChainRepository
         return list;
     }
 
-    public async Task<(bool Ok, int Code, string? Err, object? Data)> AddCalibrationAsync(int sensorId, CalibrationInput req, CancellationToken ct = default)
+    public async Task<(bool Ok, int Code, string? Err, CalibrationView? Data)> AddCalibrationAsync(int sensorId, CalibrationInput req, CancellationToken ct = default)
     {
-        if (!double.IsFinite(req.OffsetC)) return (false, 400, "OffsetC must be a finite number.", null);
+        if (!double.IsFinite(req.OffsetC) || req.OffsetC < -10.0 || req.OffsetC > 10.0) return (false, 400, "OffsetC must be between -10 and 10.", null);
         if (string.IsNullOrWhiteSpace(req.Technician)) return (false, 400, "Technician is required.", null);
         await _writeLock.WaitAsync(ct);
         try
@@ -982,9 +1055,9 @@ public sealed class AltColdChainRepository
             upd.Parameters.AddWithValue("@dt", now.ToString("O")); upd.Parameters.AddWithValue("@id", sensorId);
             await upd.ExecuteNonQueryAsync(ct);
 
-            await InsertAuditAsync(conn, tx, "SensorDevice", sensorId.ToString(), "SensorCalibrated", tech, $"Calibrated {codeObj} offset {offset}C.", ct);
+            await InsertAuditAsync(conn, tx, "SensorDevice", sensorId.ToString(), "SensorCalibrated", tech, string.Create(CultureInfo.InvariantCulture, $"Calibrated sensor {codeObj} with offset {offset:+0.000;-0.000;0.000}C."), ct);
             await tx.CommitAsync(ct);
-            return (true, 201, null, new { Id = id, SensorId = sensorId, OffsetC = offset, Technician = tech, Notes = notes, CalibratedAtUtc = now });
+            return (true, 201, null, new CalibrationView(id, sensorId, offset, tech, notes, now));
         }
         finally { _writeLock.Release(); }
     }
@@ -1027,4 +1100,86 @@ public sealed class AltColdChainRepository
         cmd.Parameters.AddWithValue("@s", summary); cmd.Parameters.AddWithValue("@dt", DateTime.UtcNow.ToString("O"));
         await cmd.ExecuteNonQueryAsync(ct);
     }
+
+    private static (bool Ok, List<string> Fields, string? Error) ParseCsvLine(string line)
+    {
+        var fields = new List<string>();
+        var current = new StringBuilder();
+        bool inQuotes = false;
+        bool fieldStarted = false;
+        bool justClosedQuote = false;
+
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                        justClosedQuote = true;
+                    }
+                }
+                else
+                {
+                    current.Append(c);
+                }
+            }
+            else if (justClosedQuote)
+            {
+                if (c == ',')
+                {
+                    fields.Add(current.ToString());
+                    current.Clear();
+                    fieldStarted = false;
+                    justClosedQuote = false;
+                }
+                else if (c is ' ' or '\t')
+                {
+                    // Ignore trailing whitespace after closing quote.
+                }
+                else
+                {
+                    return (false, fields, $"Unexpected character '{c}' after closing quote.");
+                }
+            }
+            else
+            {
+                if (c == ',')
+                {
+                    fields.Add(current.ToString());
+                    current.Clear();
+                    fieldStarted = false;
+                }
+                else if (c == '"')
+                {
+                    if (fieldStarted && current.Length > 0 && current.ToString().Trim().Length > 0)
+                        return (false, fields, "Unexpected quote inside unquoted field.");
+                    current.Clear();
+                    inQuotes = true;
+                    fieldStarted = true;
+                }
+                else
+                {
+                    current.Append(c);
+                    if (c is not (' ' or '\t'))
+                        fieldStarted = true;
+                }
+            }
+        }
+
+        if (inQuotes)
+            return (false, fields, "Unclosed quoted field.");
+
+        fields.Add(current.ToString());
+        return (true, fields, null);
+    }
+
 }

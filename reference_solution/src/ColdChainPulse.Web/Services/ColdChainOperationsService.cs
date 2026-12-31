@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -5,6 +7,7 @@ using System.Text.Json;
 using ColdChainPulse.Web.Data;
 using ColdChainPulse.Web.Domain;
 using ColdChainPulse.Web.Hubs;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace ColdChainPulse.Web.Services;
@@ -93,6 +96,8 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
+
             var zone = await _db.StorageZones.FirstOrDefaultAsync(z => z.Id == zoneId, ct);
             if (zone is null) return (false, 404, "Storage zone not found.", null);
 
@@ -114,6 +119,7 @@ public sealed class ColdChainOperationsService
                 CreatedAtUtc = DateTime.UtcNow
             });
             await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
 
             evt = new ColdChainEventDto(
                 "SilenceWindowUpdated", null, null, zone.Id, zone.Code, null,
@@ -138,7 +144,11 @@ public sealed class ColdChainOperationsService
             .AsQueryable();
 
         if (zoneId.HasValue) query = query.Where(a => a.ZoneId == zoneId.Value);
-        if (!string.IsNullOrWhiteSpace(severity)) query = query.Where(a => a.Severity == severity);
+        if (!string.IsNullOrWhiteSpace(severity))
+        {
+            var severityLower = severity.Trim().ToLowerInvariant();
+            query = query.Where(a => a.Severity.ToLower() == severityLower);
+        }
         if (activeOnly == true) query = query.Where(a => a.IsActive);
         if (!includeSuppressed) query = query.Where(a => !a.SuppressedBySilence);
 
@@ -164,10 +174,14 @@ public sealed class ColdChainOperationsService
             .AsQueryable();
 
         if (zoneId.HasValue) query = query.Where(b => b.ZoneId == zoneId.Value);
-        if (!string.IsNullOrWhiteSpace(status)) query = query.Where(b => b.Status == status);
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var statusLower = status.Trim().ToLowerInvariant();
+            query = query.Where(b => b.Status.ToLower() == statusLower);
+        }
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
+            var term = search.Trim().ToLowerInvariant();
             query = query.Where(b =>
                 b.BatchCode.ToLower().Contains(term) ||
                 b.VaccineName.ToLower().Contains(term) ||
@@ -241,6 +255,8 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
+
             var zone = await _db.StorageZones.Include(z => z.Batches).FirstOrDefaultAsync(z => z.Id == req.ZoneId, ct);
             if (zone is null) return (false, 404, "Storage zone not found.", null);
 
@@ -253,7 +269,6 @@ public sealed class ColdChainOperationsService
             if (occupied + req.VialCount > zone.MaxCapacityVials)
                 return (false, 409, $"Zone '{zone.Code}' capacity exceeded.", null);
 
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
             var batch = new VaccineBatch
             {
                 BatchCode = code,
@@ -288,6 +303,14 @@ public sealed class ColdChainOperationsService
                 batch.ExpiryDateUtc, batch.CreatedAtUtc, null, null);
             evt = new ColdChainEventDto("BatchCreated", batch.Id, batch.BatchCode, zone.Id, zone.Code, batch.RowVersion, "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Batch creation conflicted with existing data or concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Batch creation conflicted with existing data or concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
@@ -310,21 +333,31 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
 
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
             var sensor = await _db.SensorDevices.FirstOrDefaultAsync(s => s.Id == req.SensorId, ct);
             if (sensor is null) return (false, 404, "Sensor not found.", null);
+            if (sensor.ZoneId != batch.ZoneId)
+                return (false, 400, $"Sensor '{sensor.SensorCode}' belongs to a different zone than batch '{batch.BatchCode}'.", null);
 
             var zone = batch.Zone!;
             var recordedAt = req.RecordedAtUtc.HasValue
                 ? NormalizeUtc(req.RecordedAtUtc.Value)
                 : DateTime.UtcNow;
 
-            var prevReading = await _db.TemperatureReadings
-                .Where(r => r.BatchId == batch.Id && r.RecordedAtUtc <= recordedAt)
+            var lastTransferUtc = await _db.BatchTransferRecords
+                .Where(t => t.BatchId == batch.Id)
+                .MaxAsync(t => (DateTime?)t.TransferredAtUtc, ct);
+
+            var prevReadingQuery = _db.TemperatureReadings
+                .Where(r => r.BatchId == batch.Id && r.RecordedAtUtc <= recordedAt);
+            if (lastTransferUtc.HasValue)
+                prevReadingQuery = prevReadingQuery.Where(r => r.RecordedAtUtc >= lastTransferUtc.Value);
+
+            var prevReading = await prevReadingQuery
                 .OrderByDescending(r => r.RecordedAtUtc)
                 .ThenByDescending(r => r.Id)
                 .FirstOrDefaultAsync(ct);
@@ -411,12 +444,15 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
+
             var reading = await _db.TemperatureReadings
                 .Include(r => r.Batch).ThenInclude(b => b!.Zone)
                 .Include(r => r.Sensor)
                 .FirstOrDefaultAsync(r => r.Id == readingId, ct);
 
             if (reading is null) return (false, 404, "Reading not found.", null);
+            if (reading.IsAcknowledged) return (false, 409, "Reading is already acknowledged.", null);
 
             reading.IsAcknowledged = true;
             reading.AcknowledgedBy = req.OperatorId.Trim();
@@ -445,6 +481,7 @@ public sealed class ColdChainOperationsService
                 CreatedAtUtc = DateTime.UtcNow
             });
             await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
 
             dto = new ReadingDto(
                 reading.Id, reading.BatchId, reading.Batch?.BatchCode ?? "", reading.SensorId, reading.Sensor?.SensorCode ?? "",
@@ -479,7 +516,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
@@ -532,7 +569,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
@@ -603,7 +640,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
@@ -656,7 +693,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
@@ -729,7 +766,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
             var batch = await _db.VaccineBatches.Include(b => b.Zone).FirstOrDefaultAsync(b => b.Id == batchId, ct);
             if (batch is null) return (false, 404, "Batch not found.", null);
 
@@ -754,6 +791,14 @@ public sealed class ColdChainOperationsService
 
             batch.ZoneId = targetZone.Id;
             batch.RowVersion += 1;
+
+            var activeAlerts = await _db.AlertRecords
+                .Where(a => a.BatchId == batch.Id && a.IsActive)
+                .ToListAsync(ct);
+            foreach (var alert in activeAlerts)
+            {
+                alert.ZoneId = targetZone.Id;
+            }
 
             var transfer = new BatchTransferRecord
             {
@@ -818,6 +863,87 @@ public sealed class ColdChainOperationsService
             .ToListAsync(ct);
     }
 
+    private static (bool Ok, List<string> Fields, string? Error) ParseCsvLine(string line)
+    {
+        var fields = new List<string>();
+        var current = new StringBuilder();
+        bool inQuotes = false;
+        bool fieldStarted = false;
+        bool justClosedQuote = false;
+
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                        justClosedQuote = true;
+                    }
+                }
+                else
+                {
+                    current.Append(c);
+                }
+            }
+            else if (justClosedQuote)
+            {
+                if (c == ',')
+                {
+                    fields.Add(current.ToString());
+                    current.Clear();
+                    fieldStarted = false;
+                    justClosedQuote = false;
+                }
+                else if (c is ' ' or '\t')
+                {
+                    // Ignore trailing whitespace after closing quote.
+                }
+                else
+                {
+                    return (false, fields, $"Unexpected character '{c}' after closing quote.");
+                }
+            }
+            else
+            {
+                if (c == ',')
+                {
+                    fields.Add(current.ToString());
+                    current.Clear();
+                    fieldStarted = false;
+                }
+                else if (c == '"')
+                {
+                    if (fieldStarted && current.Length > 0 && current.ToString().Trim().Length > 0)
+                        return (false, fields, "Unexpected quote inside unquoted field.");
+                    current.Clear();
+                    inQuotes = true;
+                    fieldStarted = true;
+                }
+                else
+                {
+                    current.Append(c);
+                    if (c is not (' ' or '\t'))
+                        fieldStarted = true;
+                }
+            }
+        }
+
+        if (inQuotes)
+            return (false, fields, "Unclosed quoted field.");
+
+        fields.Add(current.ToString());
+        return (true, fields, null);
+    }
+
     // R4: Idempotent CSV Batch Reading Import (coupled with R1 alerts & R2 frozen tag)
     public async Task<(bool Ok, int StatusCode, string? Error, CsvImportResultDto? Data)> ImportReadingsCsvAsync(
         string idempotencyKey, string csvContent, string operatorId, CancellationToken ct = default)
@@ -829,7 +955,11 @@ public sealed class ColdChainOperationsService
             return (false, 400, "CSV content cannot be empty.", null);
 
         var key = idempotencyKey.Trim();
-        var normalized = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").Trim();
+        if (key.Length > 128)
+            return (false, 400, "Idempotency-Key must not exceed 128 characters.", null);
+        if (key.Any(c => c < 0x20 || c == 0x7F))
+            return (false, 400, "Idempotency-Key must not contain control characters.", null);
+        var normalized = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").TrimStart('\uFEFF').TrimEnd('\n');
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
         var actor = string.IsNullOrWhiteSpace(operatorId) ? "csv-importer" : operatorId.Trim();
 
@@ -840,7 +970,7 @@ public sealed class ColdChainOperationsService
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
-            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
 
             var existing = await _db.ImportJobs.FirstOrDefaultAsync(j => j.IdempotencyKey == key, ct);
             if (existing is not null)
@@ -860,11 +990,15 @@ public sealed class ColdChainOperationsService
             }
 
             var lines = normalized.Split('\n', StringSplitOptions.None);
-            int nonEmptyDataRows = lines.Skip(1).Count(l => !string.IsNullOrWhiteSpace(l));
-            if (lines.Length < 2 || nonEmptyDataRows == 0)
+            int headerIdx = Array.FindIndex(lines, l => !string.IsNullOrWhiteSpace(l));
+            if (headerIdx < 0)
                 return (false, 400, "CSV must include header and at least one data row.", null);
 
-            var header = lines[0].Trim().ToLowerInvariant();
+            int nonEmptyDataRows = lines.Skip(headerIdx + 1).Count(l => !string.IsNullOrWhiteSpace(l));
+            if (nonEmptyDataRows == 0)
+                return (false, 400, "CSV must include header and at least one data row.", null);
+
+            var header = lines[headerIdx].TrimStart('\uFEFF').Trim().ToLowerInvariant();
             if (!header.StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
                 return (false, 400, "Invalid CSV header. Expected: batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector", null);
 
@@ -875,18 +1009,27 @@ public sealed class ColdChainOperationsService
             foreach (var sd in await _db.SensorDevices.OrderBy(sd => sd.Id).ToListAsync(ct))
                 sensorsByCode.TryAdd(sd.SensorCode, sd);
 
+            var readingHistoryByBatch = new Dictionary<int, List<(DateTime RecordedAtUtc, bool IsPending, int Order, string Severity)>>();
+            var lastTransferUtcByBatch = new Dictionary<int, DateTime?>();
+            int pendingSeq = 0;
+
             var errors = new List<CsvRowErrorDto>();
             int totalRows = nonEmptyDataRows;
             int importedRows = 0;
             int alertsGenerated = 0;
             int suppressedAlerts = 0;
 
-            for (int i = 1; i < lines.Length; i++)
+            for (int i = headerIdx + 1; i < lines.Length; i++)
             {
                 if (string.IsNullOrWhiteSpace(lines[i])) continue;
                 int rowNum = i + 1;
-                var cols = lines[i].Split(',');
-                if (cols.Length < 6)
+                var (parsedOk, cols, parseError) = ParseCsvLine(lines[i]);
+                if (!parsedOk)
+                {
+                    errors.Add(new CsvRowErrorDto(rowNum, parseError ?? "Malformed CSV row."));
+                    continue;
+                }
+                if (cols.Count < 6)
                 {
                     errors.Add(new CsvRowErrorDto(rowNum, "Expected 6 comma-separated columns."));
                     continue;
@@ -902,6 +1045,11 @@ public sealed class ColdChainOperationsService
                 if (!sensorsByCode.TryGetValue(sensorCode, out var sensor))
                 {
                     errors.Add(new CsvRowErrorDto(rowNum, $"Unknown sensor_code '{sensorCode}'."));
+                    continue;
+                }
+                if (sensor.ZoneId != batch.ZoneId)
+                {
+                    errors.Add(new CsvRowErrorDto(rowNum, $"Sensor '{sensor.SensorCode}' belongs to a different zone than batch '{batch.BatchCode}'."));
                     continue;
                 }
                 if (!double.TryParse(cols[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var tempC) || !double.IsFinite(tempC) || tempC < -100 || tempC > 60)
@@ -926,14 +1074,54 @@ public sealed class ColdChainOperationsService
                     continue;
                 }
 
-                var prevReading = await _db.TemperatureReadings
-                    .Where(r => r.BatchId == batch.Id && r.RecordedAtUtc <= recordedAtUtc)
-                    .OrderByDescending(r => r.RecordedAtUtc)
-                    .ThenByDescending(r => r.Id)
-                    .FirstOrDefaultAsync(ct);
+                if (!lastTransferUtcByBatch.TryGetValue(batch.Id, out var lastTransferUtc))
+                {
+                    lastTransferUtc = await _db.BatchTransferRecords
+                        .Where(t => t.BatchId == batch.Id)
+                        .MaxAsync(t => (DateTime?)t.TransferredAtUtc, ct);
+                    lastTransferUtcByBatch[batch.Id] = lastTransferUtc;
+                }
+
+                if (!readingHistoryByBatch.TryGetValue(batch.Id, out var history))
+                {
+                    var existingHistoryQuery = _db.TemperatureReadings
+                        .AsNoTracking()
+                        .Where(r => r.BatchId == batch.Id);
+                    if (lastTransferUtc.HasValue)
+                        existingHistoryQuery = existingHistoryQuery.Where(r => r.RecordedAtUtc >= lastTransferUtc.Value);
+
+                    var existingHistory = await existingHistoryQuery
+                        .Select(r => new { r.RecordedAtUtc, r.Id, r.Severity })
+                        .ToListAsync(ct);
+                    history = existingHistory
+                        .Select(r => (r.RecordedAtUtc, IsPending: false, Order: r.Id, r.Severity))
+                        .ToList();
+                    readingHistoryByBatch[batch.Id] = history;
+                }
+
+                string? prevSeverity = null;
+                DateTime bestTime = default;
+                bool bestIsPending = false;
+                int bestOrder = -1;
+                foreach (var entry in history)
+                {
+                    if (entry.RecordedAtUtc > recordedAtUtc) continue;
+                    if (lastTransferUtc.HasValue && entry.RecordedAtUtc < lastTransferUtc.Value) continue;
+                    if (prevSeverity is null
+                        || entry.RecordedAtUtc > bestTime
+                        || (entry.RecordedAtUtc == bestTime && (
+                            (entry.IsPending && !bestIsPending)
+                            || (entry.IsPending == bestIsPending && entry.Order > bestOrder))))
+                    {
+                        bestTime = entry.RecordedAtUtc;
+                        bestIsPending = entry.IsPending;
+                        bestOrder = entry.Order;
+                        prevSeverity = entry.Severity;
+                    }
+                }
 
                 var roundedTemp = Math.Round(tempC, 2);
-                var eval = TieredAlertEngine.Evaluate(batch.Zone!, batch, roundedTemp, recordedAtUtc, prevReading?.Severity);
+                var eval = TieredAlertEngine.Evaluate(batch.Zone!, batch, roundedTemp, recordedAtUtc, prevSeverity);
 
                 var reading = new TemperatureReading
                 {
@@ -950,7 +1138,7 @@ public sealed class ColdChainOperationsService
                     IsAcknowledged = false
                 };
                 _db.TemperatureReadings.Add(reading);
-                await _db.SaveChangesAsync(ct);
+                history.Add((recordedAtUtc, IsPending: true, Order: ++pendingSeq, eval.Severity));
 
                 if (eval.ShouldCreateAlert)
                 {
@@ -960,7 +1148,7 @@ public sealed class ColdChainOperationsService
                     {
                         BatchId = batch.Id,
                         ZoneId = batch.ZoneId,
-                        ReadingId = reading.Id,
+                        Reading = reading,
                         Severity = eval.Severity,
                         TemperatureC = roundedTemp,
                         EscalatedFromConsecutiveWarning = eval.EscalatedFromConsecutiveWarning,
@@ -970,7 +1158,6 @@ public sealed class ColdChainOperationsService
                         Message = eval.Message,
                         TriggeredAtUtc = recordedAtUtc
                     });
-                    await _db.SaveChangesAsync(ct);
                 }
                 importedRows++;
             }
@@ -1090,14 +1277,16 @@ public sealed class ColdChainOperationsService
     public async Task<(bool Ok, int StatusCode, string? Error, SensorCalibration? Data)> AddCalibrationAsync(int sensorId, CreateCalibrationRequest req, CancellationToken ct = default)
     {
         await using var _db = await _dbFactory.CreateDbContextAsync(ct);
-        if (!double.IsFinite(req.OffsetC))
-            return (false, 400, "OffsetC must be a finite number.", null);
+        if (!double.IsFinite(req.OffsetC) || req.OffsetC < -10.0 || req.OffsetC > 10.0)
+            return (false, 400, "OffsetC must be between -10 and 10.", null);
         if (string.IsNullOrWhiteSpace(req.Technician))
             return (false, 400, "Technician is required.", null);
 
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
+            await using var tx = await BeginImmediateTransactionAsync(_db, ct);
+
             var sensor = await _db.SensorDevices.FirstOrDefaultAsync(s => s.Id == sensorId, ct);
             if (sensor is null) return (false, 404, "Sensor not found.", null);
 
@@ -1117,10 +1306,11 @@ public sealed class ColdChainOperationsService
                 EntityId = sensor.Id.ToString(),
                 Action = "SensorCalibrated",
                 Actor = cal.Technician,
-                Summary = $"Calibrated sensor {sensor.SensorCode} with offset {cal.OffsetC:+0.000;-0.000;0.000}C.",
+                Summary = string.Create(CultureInfo.InvariantCulture, $"Calibrated sensor {sensor.SensorCode} with offset {cal.OffsetC:+0.000;-0.000;0.000}C."),
                 CreatedAtUtc = DateTime.UtcNow
             });
             await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
             return (true, 201, null, cal);
         }
         finally
@@ -1160,5 +1350,29 @@ public sealed class ColdChainOperationsService
             temps.Count > 0 ? temps.Max() : null,
             temps.Count > 0 ? Math.Round(temps.Average(), 2) : null,
             DateTime.UtcNow);
+    }
+
+    private sealed class ImmediateTx(IDbContextTransaction efTx, SqliteTransaction rawTx) : IAsyncDisposable
+    {
+        public Task CommitAsync(CancellationToken ct) => efTx.CommitAsync(ct);
+        public Task RollbackAsync(CancellationToken ct) => efTx.RollbackAsync(ct);
+        public async ValueTask DisposeAsync()
+        {
+            await efTx.DisposeAsync();
+            await rawTx.DisposeAsync();
+        }
+    }
+
+    private static async Task<ImmediateTx> BeginImmediateTransactionAsync(ColdChainDbContext db, CancellationToken ct)
+    {
+        var conn = (SqliteConnection)db.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open)
+        {
+            await conn.OpenAsync(ct);
+        }
+        var rawTx = conn.BeginTransaction(IsolationLevel.Serializable, deferred: false);
+        var efTx = await db.Database.UseTransactionAsync(rawTx, ct)
+            ?? throw new InvalidOperationException("Failed to attach immediate SQLite transaction.");
+        return new ImmediateTx(efTx, rawTx);
     }
 }

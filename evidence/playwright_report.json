@@ -1,5 +1,5 @@
 {
-  "base_url": "http://127.0.0.1:5091",
+  "base_url": "http://127.0.0.1:5222",
   "checks": [
     {
       "name": "dashboard_live_signalr",
@@ -32,9 +32,14 @@
       "detail": "sentinel=alive-19803, FreezeApproved visible in live stream without reload"
     },
     {
+      "name": "r5_batch1_form_preservation_on_signalr",
+      "ok": true,
+      "detail": "zone 3->3, sensor 2->2"
+    },
+    {
       "name": "r4_ui_csv_idempotent_replay",
       "ok": true,
-      "detail": "key=pw-idem-1798689971849"
+      "detail": "key=pw-idem-1798696923213"
     },
     {
       "name": "offline_zero_external_requests",
