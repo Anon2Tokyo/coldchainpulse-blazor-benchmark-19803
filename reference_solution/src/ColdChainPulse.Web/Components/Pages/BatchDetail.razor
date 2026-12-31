@@ -310,63 +310,119 @@ else
 
     private async Task RequestFreezeAsync()
     {
-        if (_detail is null) return;
-        var res = await OpsSvc.RequestFreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Freeze requested (v{res.Data!.RowVersion})." : res.Error;
-        if (res.Ok) _detail = res.Data;
+        try
+        {
+            if (_detail is null) return;
+            var res = await OpsSvc.RequestFreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Freeze requested (v{res.Data!.RowVersion})." : res.Error;
+            if (res.Ok) _detail = res.Data;
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task ReviewFreezeAsync(bool approve)
     {
-        if (_detail is null) return;
-        var res = await OpsSvc.ReviewFreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Freeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
-        if (res.Ok) _detail = res.Data;
+        try
+        {
+            if (_detail is null) return;
+            var res = await OpsSvc.ReviewFreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Freeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
+            if (res.Ok) _detail = res.Data;
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task RequestUnfreezeAsync()
     {
-        if (_detail is null) return;
-        var res = await OpsSvc.RequestUnfreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Unfreeze requested (v{res.Data!.RowVersion})." : res.Error;
-        if (res.Ok) _detail = res.Data;
+        try
+        {
+            if (_detail is null) return;
+            var res = await OpsSvc.RequestUnfreezeAsync(Id, new FreezeRequestDto(_freezeActor, _freezeReason, _detail.RowVersion));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Unfreeze requested (v{res.Data!.RowVersion})." : res.Error;
+            if (res.Ok) _detail = res.Data;
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task ReviewUnfreezeAsync(bool approve)
     {
-        if (_detail is null) return;
-        var res = await OpsSvc.ReviewUnfreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Unfreeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
-        if (res.Ok) _detail = res.Data;
+        try
+        {
+            if (_detail is null) return;
+            var res = await OpsSvc.ReviewUnfreezeAsync(Id, new FreezeReviewDto(_freezeActor, approve, _freezeReason, _detail.RowVersion));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Unfreeze review applied: {res.Data!.Status} (v{res.Data.RowVersion})." : res.Error;
+            if (res.Ok) _detail = res.Data;
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task TransferBatchAsync()
     {
-        if (_detail is null) return;
-        var res = await OpsSvc.TransferBatchAsync(Id, new TransferBatchRequest(_targetZoneId, _transferOperator, _transferReason, _detail.RowVersion));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Transferred to {res.Data!.ToZoneCode} (v{res.Data.ResultingRowVersion})." : res.Error;
-        if (res.Ok) await LoadAsync();
+        try
+        {
+            if (_detail is null) return;
+            var res = await OpsSvc.TransferBatchAsync(Id, new TransferBatchRequest(_targetZoneId, _transferOperator, _transferReason, _detail.RowVersion));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Transferred to {res.Data!.ToZoneCode} (v{res.Data.ResultingRowVersion})." : res.Error;
+            if (res.Ok) await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task SubmitReadingAsync()
     {
-        var res = await OpsSvc.AddReadingAsync(Id, new CreateReadingRequest(_sensorId, _tempC, _humidity, _inspector, _notes, null));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Recorded {res.Data!.TemperatureC.ToString("F2", CultureInfo.InvariantCulture)} °C ({res.Data.Severity})." : res.Error;
-        if (res.Ok) await LoadAsync();
+        try
+        {
+            var res = await OpsSvc.AddReadingAsync(Id, new CreateReadingRequest(_sensorId, _tempC, _humidity, _inspector, _notes, null));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Recorded {res.Data!.TemperatureC.ToString("F2", CultureInfo.InvariantCulture)} °C ({res.Data.Severity})." : res.Error;
+            if (res.Ok) await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     private async Task AckAsync(int readingId)
     {
-        var res = await OpsSvc.AcknowledgeReadingAsync(readingId, new AckReadingRequest(_inspector, "Reviewed"));
-        _isError = !res.Ok;
-        _feedback = res.Ok ? $"Acknowledged reading #{readingId}." : res.Error;
-        if (res.Ok) await LoadAsync();
+        try
+        {
+            var res = await OpsSvc.AcknowledgeReadingAsync(readingId, new AckReadingRequest(_inspector, "Reviewed"));
+            _isError = !res.Ok;
+            _feedback = res.Ok ? $"Acknowledged reading #{readingId}." : res.Error;
+            if (res.Ok) await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _feedback = $"Operation failed: {ex.Message}";
+        }
     }
 
     public async ValueTask DisposeAsync()

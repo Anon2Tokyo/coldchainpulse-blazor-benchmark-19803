@@ -65,6 +65,22 @@ def verify():
     extra = sorted(set(actual) - set(expected))
     mismatched = sorted(k for k in (set(expected) & set(actual)) if expected[k] != actual[k])
 
+    sums_path = ROOT / "SHA256SUMS.txt"
+    if not sums_path.exists():
+        print("[Integrity] FAILED: SHA256SUMS.txt missing", file=sys.stderr)
+        sys.exit(1)
+    sums_map = {}
+    for line in sums_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) == 2:
+            sums_map[parts[1]] = parts[0]
+    if sums_map != actual:
+        print("[Integrity] FAILED: SHA256SUMS.txt out of sync with repository files", file=sys.stderr)
+        sys.exit(1)
+
     if missing or extra or mismatched:
         print(f"[Integrity] FAILED: missing={len(missing)}, extra={len(extra)}, mismatched={len(mismatched)}")
         for k in missing: print("  MISSING:", k)

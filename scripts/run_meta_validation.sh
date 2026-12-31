@@ -70,7 +70,7 @@ for diff_rel in "${NEG_DIFFS[@]}"; do
   ACTIVE_TMP_COPY="$tmp_copy"
   cp -a "$REPO_ROOT/reference_solution/." "$tmp_copy/"
   rm -rf "$tmp_copy/src/ColdChainPulse.Web/bin" "$tmp_copy/src/ColdChainPulse.Web/obj"
-  (cd "$tmp_copy" && patch -p1 < "$REPO_ROOT/$diff_rel")
+  (cd "$tmp_copy" && patch -p1 -F0 --batch --forward < "$REPO_ROOT/$diff_rel")
   set +e
   VERIFY_PORT=$((5092 + idx)) \
   SKIP_PLAYWRIGHT=1 \
@@ -98,21 +98,36 @@ baseline = json.loads((ev_dir / "baseline_fail_report.json").read_text(encoding=
 oracle = json.loads((ev_dir / "oracle_pass_report.json").read_text(encoding="utf-8"))
 alt = json.loads((ev_dir / "alt_solution_pass_report.json").read_text(encoding="utf-8"))
 
+expected_diffs = sorted((ev_dir.parent / "negative_samples").glob("*.diff"))
 neg_samples = []
-for p in sorted(neg_dir.glob("*.json")):
-    d = json.loads(p.read_text(encoding="utf-8"))
-    failed_cases = [c["name"] for c in d.get("xunit", {}).get("cases", []) if c["status"] == "failed"]
+for diff_p in expected_diffs:
+    rep_p = neg_dir / f"{diff_p.stem}.json"
+    if not rep_p.exists():
+        neg_samples.append({
+            "sample": f"negative_samples/{diff_p.name}",
+            "exit_code": -1,
+            "killed": False,
+            "xunit_passed": 0,
+            "xunit_failed": 0,
+            "failed_tests": [],
+            "error": "Verifier report missing (possible build failure)",
+        })
+        continue
+    d = json.loads(rep_p.read_text(encoding="utf-8"))
+    xunit = d.get("xunit") or {}
+    failed_cases = [c["name"] for c in xunit.get("cases", []) if c["status"] == "failed"]
+    xf = int(xunit.get("failed", 0))
     neg_samples.append({
-        "sample": f"negative_samples/{p.stem}.diff",
+        "sample": f"negative_samples/{diff_p.name}",
         "exit_code": d["exit_code"],
-        "killed": d["exit_code"] != 0,
-        "xunit_passed": d["xunit"]["passed"],
-        "xunit_failed": d["xunit"]["failed"],
+        "killed": (d["exit_code"] != 0 and xf >= 1),
+        "xunit_passed": int(xunit.get("passed", 0)),
+        "xunit_failed": xf,
         "failed_tests": failed_cases,
     })
 
 killed_count = sum(1 for x in neg_samples if x["killed"])
-total_neg = len(neg_samples)
+total_neg = len(expected_diffs)
 kill_rate = killed_count / total_neg if total_neg else 0.0
 
 meta = {
@@ -128,14 +143,14 @@ meta = {
         "exit_code": oracle["exit_code"],
         "xunit_passed": oracle["xunit"]["passed"],
         "xunit_total": oracle["xunit"]["total"],
-        "playwright_passed": bool(oracle.get("playwright", {}).get("passed")),
+        "playwright_passed": bool((oracle.get("playwright") or {}).get("passed")),
         "ok": oracle["exit_code"] == 0,
     },
     "reference_solution_alt": {
         "exit_code": alt["exit_code"],
         "xunit_passed": alt["xunit"]["passed"],
         "xunit_total": alt["xunit"]["total"],
-        "playwright_passed": bool(alt.get("playwright", {}).get("passed")),
+        "playwright_passed": bool((alt.get("playwright") or {}).get("passed")),
         "ok": alt["exit_code"] == 0,
     },
     "negative_samples": neg_samples,

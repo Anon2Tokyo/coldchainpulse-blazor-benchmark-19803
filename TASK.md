@@ -21,12 +21,12 @@ Your objective is to implement **5 coupled requirement changes (`R1`–`R5`)** i
 All existing endpoints and Blazor pages must remain backward-compatible and fully functional:
 
 1. `GET /api/zones`, `GET /api/zones/{id}` — List/get storage zones (`Z-ULTRA`, `Z-FROZEN`, `Z-CHILL`) with occupancy and counts.
-2. `GET /api/batches?zoneId=&status=&search=` — Filter vaccine batches.
+2. `GET /api/batches?zoneId=&status=&search=` — Filter vaccine batches (case-insensitive `status`; `search` escapes SQLite `LIKE` wildcards `%` and `_`).
 3. `GET /api/batches/{id}` — Batch details with temperature readings timeline.
-4. `POST /api/batches` — Register new batch with unique `batchCode` guard (`409` on duplicate) and zone capacity check (`409` on overflow).
+4. `POST /api/batches` — Register new batch with case-insensitive unique `batchCode` guard (`409` on duplicate), overflow-safe (`long`) zone capacity check (`409` on overflow including `int.MaxValue`), and `400 Bad Request` on malformed JSON / non-finite numbers.
 5. `POST /api/batches/{id}/readings` — Record manual inspection reading (`-100..60 °C`, `0..100%` humidity; sensor must belong to the batch's storage zone, otherwise `400 Bad Request`); response includes `severity` (`"Normal" | "Warning" | "Critical"`).
 6. `GET /api/dashboard/summary` — Real-time operations summary metrics.
-7. `GET /api/inspections?page=&pageSize=&outOfRangeOnly=` — Paginated inspection history.
+7. `GET /api/inspections?page=&pageSize=&outOfRangeOnly=` — Paginated inspection history (overflow-safe `page`, e.g. `2147483647` returns empty `items`).
 8. `POST /api/readings/{id}/ack` — Operator acknowledgement of out-of-range readings (must also deactivate linked active alerts; duplicate acknowledgement returns `409 Conflict`).
 9. `GET /api/sensors` — Sensor device inventory.
 10. `POST /api/sensors/{id}/calibrations` — Record sensor calibration drift offset (`offsetC` within `[-10.0, 10.0]`, otherwise `400 Bad Request`).
@@ -47,7 +47,7 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
   - Within `[NormalMinC, NormalMaxC]` (inclusive): `severity = "Normal"`, no alert created.
   - Outside `[NormalMinC, NormalMaxC]` but within `[NormalMinC - CriticalOffsetC, NormalMaxC + CriticalOffsetC]`: `severity = "Warning"`.
   - Outside `[NormalMinC - CriticalOffsetC, NormalMaxC + CriticalOffsetC]`: `severity = "Critical"`.
-  - **Consecutive Warning Escalation**: If a `Warning` reading immediately follows a prior `Warning` or `Critical` reading on the same batch (ordered by `recordedAtUtc`), escalate it automatically to `severity = "Critical"` with `escalatedFromConsecutiveWarning = true`.
+  - **Consecutive Warning Escalation**: If a `Warning` reading immediately follows a prior `Warning` or `Critical` reading on the same batch (ordered by `recordedAtUtc` within the batch's current storage zone, i.e., `recordedAtUtc >= lastTransferUtc` after any R3 zone transfer), escalate it automatically to `severity = "Critical"` with `escalatedFromConsecutiveWarning = true`. All returned UTC timestamps (`recordedAtUtc`, `triggeredAtUtc`, etc.) must serialize in ISO-8601 UTC format ending with `Z`.
   - **Maintenance Silence Window**: If `recordedAtUtc` falls within `[SilenceStartUtc, SilenceEndUtc]` (inclusive):
     - `Warning` alerts are suppressed (`suppressedBySilence = true`, `isActive = false`).
     - **`Critical` alerts MUST bypass the silence window** as a cold-chain safety floor (`suppressedBySilence = false`, `silenceBypassed = true`, `isActive = true`).
@@ -77,7 +77,8 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
   3. Reject stale `expectedRowVersion` with `409 Conflict`.
   4. Reject transfer if `targetOccupiedVials + batch.VialCount > targetZone.MaxCapacityVials` with `409 Conflict`.
   5. Atomically update `VaccineBatch.ZoneId`, increment `RowVersion`, insert `BatchTransferRecord`, and insert `AuditLog` (`action = "BatchTransferred"`). Roll back completely on any failure.
-- Blazor UI (`/batches/{id}`): Provide transfer panel (`data-testid="transfer-panel"`, `data-testid="btn-transfer-batch"`) and transfer traceability log table (`data-testid="transfers-table"`).
+- Transferring a batch also atomically reassigns any active `AlertRecords` for that batch to `targetZoneId` and resets the consecutive-warning lookback window to `recordedAtUtc >= transferredAtUtc`.
+- Blazor UI (`/batches/{id}`): Provide transfer panel (`data-testid="transfer-panel"`, `data-testid="select-transfer-zone"`, `data-testid="btn-transfer-batch"`), filter `data-testid="select-reading-sensor"` to sensors in the batch's current zone (updating automatically after transfer), and render transfer traceability log table (`data-testid="transfers-table"`).
 
 ### R4 — Idempotent CSV Batch Readings Import (Coupled with R1 & R2)
 - Endpoint: `POST /api/imports/readings-csv` with required `Idempotency-Key` HTTP header (max length `128`, printable ASCII characters only, no duplicate `Idempotency-Key` headers — otherwise `400 Bad Request`) and CSV payload (either `Content-Type: text/csv` raw body or JSON `{"csvContent": "...", "operatorId": "..."}`).
@@ -88,12 +89,13 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
   - Repeat submission with identical `Idempotency-Key` and `contentHash`: returns `200 OK`, `idempotentReplay: true`, inserting **zero duplicate readings and zero duplicate alerts**.
   - Repeat submission with identical `Idempotency-Key` and **different** `contentHash`: returns `409 Conflict`.
 - Response JSON schema: `{ "importJobId", "idempotencyKey", "contentHash", "idempotentReplay", "totalRows", "importedRows", "failedRows", "alertsGenerated", "suppressedAlerts", "errors": [{ "rowNumber", "error" }] }`.
-- Row-level validation preserves 1-based physical line numbers (`rowNumber`) even when blank lines exist, rejects non-finite temperatures/humidities (`NaN`, `Infinity`), imports valid rows atomically, invokes **R1 tiered alert + silence window evaluation** per row, and tags readings on `Frozen` batches with `recordedWhileFrozen = true`.
-- Blazor UI (`/imports`): Provide `input-import-key`, `textarea-import-csv`, `btn-submit-import`, `import-result-card` (indicating `"Fresh Import"` on first submit and `"Idempotent Replay"` on repeat submit).
+- Supports RFC 4180 quoted CSV fields (embedded commas, escaped double quotes), UTF-8 BOM stripping, and returns `400 Bad Request` on malformed JSON payloads.
+- Row-level validation preserves 1-based physical line numbers (`rowNumber`) even when blank lines exist, rejects non-finite temperatures/humidities (`NaN`, `Infinity`), imports valid rows atomically, invokes **R1 tiered alert + silence window evaluation** per row, and tags readings on `Frozen` batches with `recordedWhileFrozen = true` (serialized on `GET /api/batches/{id}` in `readings`, ordered descending by `recordedAtUtc`).
+- Blazor UI (`/imports`): Provide `input-import-key`, `textarea-import-csv`, `btn-submit-import`, `import-result-card` (indicating `"Fresh Import"` on first submit, `"Idempotent Replay"` on repeat submit, and imported/failed counts e.g. `Imported: <n> / <total> | Failed: <f>`).
 
 ### R5 — SignalR Real-Time Incremental Refresh
-- Expose SignalR Hub at `/hubs/coldchain` supporting `JoinZone(int zoneId)` / `LeaveZone(int zoneId)`:
-  - Broadcast `ColdChainEvent` to all clients on every R1/R2/R3/R4 write commit, and broadcast `ZoneEvent` to clients joined to the affected zone group (`zone-{zoneId}`).
+- Expose SignalR Hub at `/hubs/coldchain` supporting `JoinZone(int zoneId)` / `LeaveZone(int zoneId)` (rejecting `zoneId <= 0` with `HubException`):
+  - Broadcast `ColdChainEvent` to all clients on every R1/R2/R3/R4 write commit, and broadcast `ZoneEvent` to clients joined to each affected zone group (`zone-{zoneId}`; for `BatchTransferred`, both origin and destination zone groups receive `ZoneEvent`).
   - Event payload JSON schema: `{ "eventType", "batchId", "batchCode", "zoneId", "zoneCode", "rowVersion", "severity", "summary", "timestampUtc" }`, using canonical `eventType` values: `ReadingRecorded`, `ReadingAcknowledged`, `AlertTriggered`, `FreezeRequested`, `FreezeApproved`, `FreezeRejected`, `UnfreezeRequested`, `UnfreezeApproved`, `UnfreezeRejected`, `BatchTransferred`, `CsvImportCompleted`, `SilenceWindowUpdated`.
 - Blazor Server pages (`/` and `/batches/{id}`) must subscribe via `HubConnection`, display connection indicator (`data-testid="signalr-status"` reaching `"Live"`), and incrementally update KPIs, status badges, and `data-testid="live-events-list"` (displaying `eventType` such as `FreezeApproved`) **without triggering a full page reload**.
 

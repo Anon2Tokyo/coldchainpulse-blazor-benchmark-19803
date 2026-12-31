@@ -12,15 +12,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 TARGET="${1:-reference_solution}"
 PORT="${VERIFY_PORT:-5088}"
-REPORT_JSON="${REPORT_JSON:-/tmp/verifier_report_${TARGET}.json}"
-JUNIT_XML="${JUNIT_XML:-/tmp/verifier_junit_${TARGET}.xml}"
-PW_REPORT="${PLAYWRIGHT_REPORT_PATH:-/tmp/playwright_report_${TARGET}.json}"
 SKIP_PLAYWRIGHT="${SKIP_PLAYWRIGHT:-0}"
 SKIP_PERSISTENCE="${SKIP_PERSISTENCE:-0}"
-REPORT_JSON="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$REPORT_JSON")"
-JUNIT_XML="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$JUNIT_XML")"
-PW_REPORT="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$PW_REPORT")"
-mkdir -p "$(dirname "$REPORT_JSON")" "$(dirname "$JUNIT_XML")" "$(dirname "$PW_REPORT")"
 SCREENSHOT_DIR="${PLAYWRIGHT_SCREENSHOT_DIR:-}"
 
 if [[ "$TARGET" == "workspace" ]]; then
@@ -39,6 +32,15 @@ else
   echo "Unknown target: $TARGET" >&2
   exit 2
 fi
+
+REPORT_JSON="${REPORT_JSON:-/tmp/verifier_report_${TARGET_LABEL}.json}"
+JUNIT_XML="${JUNIT_XML:-/tmp/verifier_junit_${TARGET_LABEL}.xml}"
+PW_REPORT="${PLAYWRIGHT_REPORT_PATH:-/tmp/playwright_report_${TARGET_LABEL}.json}"
+REPORT_JSON="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$REPORT_JSON")"
+JUNIT_XML="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$JUNIT_XML")"
+PW_REPORT="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$PW_REPORT")"
+mkdir -p "$(dirname "$REPORT_JSON")" "$(dirname "$JUNIT_XML")" "$(dirname "$PW_REPORT")"
+rm -f "$JUNIT_XML" "$PW_REPORT"
 
 PROJECT_DIR="$(dirname "$PROJECT_PATH")"
 ASSEMBLY_NAME="$(basename "$PROJECT_PATH" .csproj)"
@@ -74,14 +76,14 @@ start_target() {
 
   local ready=0
   for _ in $(seq 1 60); do
-    if curl -sf "http://127.0.0.1:${PORT}/healthz" >/dev/null 2>&1; then
-      ready=1
-      break
-    fi
     if ! kill -0 "$APP_PID" 2>/dev/null; then
       echo "[Verifier] Target process exited unexpectedly:" >&2
       cat "$APP_LOG" >&2
       return 1
+    fi
+    if curl -sf "http://127.0.0.1:${PORT}/healthz" >/dev/null 2>&1; then
+      ready=1
+      break
     fi
     sleep 0.5
   done

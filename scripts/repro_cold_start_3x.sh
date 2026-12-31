@@ -20,10 +20,17 @@ echo "dotnet --version: $(dotnet --version)"
 echo "SEED: 42"
 
 PUB_BASE="$(mktemp -d /tmp/coldstart_pub_XXXXXX)"
+ACTIVE_PID=""
+ACTIVE_DB=""
+ACTIVE_LOG=""
 cleanup() {
-  rm -rf "$PUB_BASE"
+  if [[ -n "$ACTIVE_PID" ]] && kill -0 "$ACTIVE_PID" 2>/dev/null; then
+    kill "$ACTIVE_PID" 2>/dev/null || true
+    wait "$ACTIVE_PID" 2>/dev/null || true
+  fi
+  rm -rf "$PUB_BASE" "$ACTIVE_DB" "${ACTIVE_DB}-wal" "${ACTIVE_DB}-shm" "$ACTIVE_LOG"
 }
-trap cleanup EXIT
+trap cleanup EXIT INT TERM
 
 run_cold_start() {
   local label="$1"
@@ -48,14 +55,17 @@ run_cold_start() {
       exec dotnet "$dll_path"
   ) > "$applog" 2>&1 &
   local pid=$!
+  ACTIVE_PID="$pid"
+  ACTIVE_DB="$db"
+  ACTIVE_LOG="$applog"
 
   local ok=0
   for _ in $(seq 1 40); do
-    if curl -sf "http://127.0.0.1:${port}/healthz" >/dev/null 2>&1; then
-      ok=1
+    if ! kill -0 "$pid" 2>/dev/null; then
       break
     fi
-    if ! kill -0 "$pid" 2>/dev/null; then
+    if curl -sf "http://127.0.0.1:${port}/healthz" >/dev/null 2>&1; then
+      ok=1
       break
     fi
     sleep 0.25
@@ -66,6 +76,9 @@ run_cold_start() {
     cat "$applog"
     kill "$pid" 2>/dev/null || true
     rm -f "$db" "${db}-wal" "${db}-shm" "$applog"
+  ACTIVE_PID=""
+  ACTIVE_DB=""
+  ACTIVE_LOG=""
     exit 1
   fi
 

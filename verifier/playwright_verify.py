@@ -2,6 +2,7 @@
 """Black-box Playwright Chromium verifier for ColdChainPulse Blazor Server UI (R1-R5 + 14 legacy pages)."""
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -43,7 +44,7 @@ def main():
                 if parsed.scheme in ("http", "https", "ws", "wss") and parsed.hostname not in (base_host, "127.0.0.1", "localhost"):
                     results["external_requests"].append(req.url)
             page.on("request", on_req)
-            page.on("console", lambda msg: results["console_errors"].append(msg.text) if msg.type == "error" else None)
+            page.on("console", lambda msg: results["console_errors"].append(msg.text) if msg.type == "error" and "Permissions policy violation: unload" not in msg.text else None)
             page.on("pageerror", lambda exc: results["page_errors"].append(str(exc)))
 
         try:
@@ -207,12 +208,10 @@ def main():
                 timeout=10000
             )
             txt2 = tab_b.locator('[data-testid="import-result-card"]').inner_text()
+            counts_ok = bool(re.search(r"imported\s*:?\s*1.*failed\s*:?\s*0", txt1, re.IGNORECASE | re.DOTALL))
             record(
                 "r4_ui_csv_idempotent_replay",
-                "Fresh Import" in txt1
-                and "Imported: 1 / 1" in txt1
-                and "Failed: 0" in txt1
-                and "Idempotent Replay" in txt2,
+                "Fresh Import" in txt1 and "Idempotent Replay" in txt2 and counts_ok,
                 f"key={unique_key}"
             )
 

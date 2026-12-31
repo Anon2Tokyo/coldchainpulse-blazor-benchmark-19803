@@ -2,9 +2,9 @@
   "task_id": 19803,
   "project": "ColdChainPulse",
   "stack": ".NET 8 + Blazor Server + EF Core + SQLite + SignalR",
-  "generated_at_utc": "2026-12-31T06:03:45.467335+00:00",
+  "generated_at_utc": "2026-12-31T15:32:53.174210+00:00",
   "file_count": 100,
-  "repository_fingerprint_sha256": "c1873686165cc2af4789993036a9f2a162ccdde930c75ec276a797b71d2734a6",
+  "repository_fingerprint_sha256": "728c7148d5b3738548db4c942efebfd6f490ff376486d50d82325a7c47bee3aa",
   "files": [
     {
       "path": ".dockerignore",
@@ -38,8 +38,8 @@
     },
     {
       "path": "TASK.md",
-      "sha256": "5823c26dcf1e60feb1e5cc50c806a6da0d67d591ccf514a521ca6faf859d0bba",
-      "bytes": 12232
+      "sha256": "18d03fb6b6b42cd412bf7a151da8d1c99b7d228adf7d0e6666b1dd53f8e4d0bd",
+      "bytes": 13560
     },
     {
       "path": "docker-compose.yml",
@@ -53,12 +53,12 @@
     },
     {
       "path": "evidence/playwright_reference_solution.json",
-      "sha256": "a6ffb08df3022747bc5bde48ff0ef1c3c94f2e90515e8f5ab29b34085ba6b211",
+      "sha256": "405c9d66a42da733826b0989c75a924468200473704d325d66ef489a7b7c7ebe",
       "bytes": 1619
     },
     {
       "path": "evidence/playwright_reference_solution_alt.json",
-      "sha256": "95b8d83754a475a371180d750db4edd81bd8c1cc76d80b607b94bbcc4353f3a4",
+      "sha256": "10fefb741dceff212b549c6b804ec05f7984bdb1013bb94fd45da98c59979356",
       "bytes": 1589
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "path": "evidence/repro_startup_3x.log",
-      "sha256": "9b629ccb7f54bc6af3cba2a7183024b082650ef95acdbe02d6f3736cd1215f9a",
+      "sha256": "13d97f84ef5104fcd9568a68ccb4e2cd3f0eb9e7bab4aa23ecbd859eab9edb47",
       "bytes": 1373
     },
     {
@@ -138,8 +138,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/BatchDetail.razor",
-      "sha256": "55b1de0e74809f16fc5519252079e8bbf230e64082be01443a6df3834a1a30c6",
-      "bytes": 15250
+      "sha256": "41a31135dc93b73456df256340b190ec029f441258e6c12f3e8702f5a93f95ef",
+      "bytes": 16565
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Batches.razor",
@@ -238,8 +238,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/wwwroot/app.css",
-      "sha256": "df916ca235fccd6f2195222d7afe130cb5b27f394053afda458dc2fa6930abab",
-      "bytes": 4047
+      "sha256": "02d4b9f098411aca7872924511a08d337e7b9bb0e53ebb94aeda0ca0a3b1e750",
+      "bytes": 4560
     },
     {
       "path": "reference_solution_alt/ColdChainPulseAlt.sln",
@@ -273,8 +273,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/BatchDetail.razor",
-      "sha256": "facf0adc200c29b0a15f6f3ce0bda5c55802521eff2fb2ec6b69a3de6b6d2d07",
-      "bytes": 15245
+      "sha256": "3c98bb2c84862e2049841a3058f011023446af72b1745758b0c4817a1c680217",
+      "bytes": 16560
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Batches.razor",
@@ -343,23 +343,23 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/wwwroot/app.css",
-      "sha256": "df916ca235fccd6f2195222d7afe130cb5b27f394053afda458dc2fa6930abab",
-      "bytes": 4047
+      "sha256": "02d4b9f098411aca7872924511a08d337e7b9bb0e53ebb94aeda0ca0a3b1e750",
+      "bytes": 4560
     },
     {
       "path": "scripts/generate_integrity.py",
-      "sha256": "1bb18582ed4bc26b847f724febda54205adc3f1f14274a71aec468827069e40c",
-      "bytes": 3139
+      "sha256": "5d78f05f80090d0063010da51d6851b71bdfd247dc9b0acc5dd9979d4014c496",
+      "bytes": 3720
     },
     {
       "path": "scripts/repro_cold_start_3x.sh",
-      "sha256": "17da22ea1b56df084b96ed6dee2c1bb37f8b3f424ec0d56671a8b7ded7a75cc2",
-      "bytes": 3983
+      "sha256": "177e979892ad8f88bcfec96949862f2f468b89fa82223cb7b00e43663ab332de",
+      "bytes": 4368
     },
     {
       "path": "scripts/run_meta_validation.sh",
-      "sha256": "4ec4f7cf929f6b7572c756dbd542a7696d47784e399b43033a6a05b0e399940a",
-      "bytes": 5776
+      "sha256": "72dd4dd77c53fc6b396c50f234ed6c68846a92c01f19c7729bf54fd34d8a4795",
+      "bytes": 6349
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/BlackBoxVerificationTests.cs",
@@ -383,13 +383,13 @@
     },
     {
       "path": "verifier/playwright_verify.py",
-      "sha256": "fb4be4e5581276275422cc74774e7a4355f1be60ebab8bd9e7f8e4f59596cca8",
-      "bytes": 13362
+      "sha256": "d4da962a468c2274449d7cccc25d36dea44df78262fb8c5bf7e1ce9428805cec",
+      "bytes": 13455
     },
     {
       "path": "verifier/run_verifier.sh",
-      "sha256": "a66aa25bd9ab69e5fd38fce7e3c764db098260318e354a40f9434df6ad73aa7c",
-      "bytes": 7727
+      "sha256": "add762c5864f23f84f49d7825bd2b00168ecbcc1ec33e46c47658ebeb5ff25ad",
+      "bytes": 7778
     },
     {
       "path": "workspace/ColdChainPulse.sln",
