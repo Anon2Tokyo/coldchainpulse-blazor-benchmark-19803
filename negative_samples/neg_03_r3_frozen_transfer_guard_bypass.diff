@@ -1,7 +1,6 @@
-diff '--color=auto' -ruN orig/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs mod/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs
---- a/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs	2026-12-31 06:00:49.104159415 +0000
-+++ b/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs	2026-12-31 06:00:49.115159415 +0000
-@@ -773,8 +773,7 @@
+--- a/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs
++++ b/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs
+@@ -852,8 +852,7 @@
              if (batch.RowVersion != req.ExpectedRowVersion)
                  return (false, 409, $"Optimistic concurrency conflict: expected RowVersion {req.ExpectedRowVersion}, actual {batch.RowVersion}.", null);
  

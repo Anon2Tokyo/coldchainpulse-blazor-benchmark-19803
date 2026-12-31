@@ -30,17 +30,22 @@ public sealed class AltColdChainHub : Hub
     }
 }
 
+public sealed record EventDispatch(EventEnvelope Event, int[]? ExtraZoneIds = null);
+
 public sealed class EventBusChannel
 {
-    private readonly Channel<EventEnvelope> _channel = Channel.CreateBounded<EventEnvelope>(new BoundedChannelOptions(1024)
+    private readonly Channel<EventDispatch> _channel = Channel.CreateBounded<EventDispatch>(new BoundedChannelOptions(1024)
     {
         FullMode = BoundedChannelFullMode.DropOldest
     });
 
-    public ChannelReader<EventEnvelope> Reader => _channel.Reader;
+    public ChannelReader<EventDispatch> Reader => _channel.Reader;
 
-    public ValueTask PublishAsync(EventEnvelope evt, CancellationToken ct = default)
-        => _channel.Writer.WriteAsync(evt, ct);
+    public ValueTask PublishAsync(EventEnvelope evt, CancellationToken ct = default, params int[] extraZoneIds)
+    {
+        _channel.Writer.TryWrite(new EventDispatch(evt, extraZoneIds is { Length: > 0 } ? extraZoneIds : null));
+        return ValueTask.CompletedTask;
+    }
 }
 
 public sealed class SignalREventPumpService : BackgroundService
@@ -58,14 +63,26 @@ public sealed class SignalREventPumpService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var evt in _bus.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var dispatch in _bus.Reader.ReadAllAsync(stoppingToken))
         {
+            var evt = dispatch.Event;
             try
             {
                 await _hub.Clients.All.SendAsync("ColdChainEvent", evt, stoppingToken);
-                if (evt.ZoneId.HasValue)
+                var notified = new HashSet<int>();
+                if (evt.ZoneId.HasValue && notified.Add(evt.ZoneId.Value))
                 {
                     await _hub.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, stoppingToken);
+                }
+                if (dispatch.ExtraZoneIds is not null)
+                {
+                    foreach (var zId in dispatch.ExtraZoneIds)
+                    {
+                        if (zId > 0 && notified.Add(zId))
+                        {
+                            await _hub.Clients.Group($"zone-{zId}").SendAsync("ZoneEvent", evt, stoppingToken);
+                        }
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -1,16 +1,26 @@
-diff '--color=auto' -ruN orig/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs mod/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
---- a/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs	2026-12-31 06:00:49.159159415 +0000
-+++ b/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs	2026-12-31 06:00:49.171159415 +0000
-@@ -40,17 +40,7 @@
+--- a/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
++++ b/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs
+@@ -40,28 +40,7 @@
  
-     public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
+     public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default, params int[] extraZoneIds)
      {
 -        try
 -        {
 -            await _hubContext.Clients.All.SendAsync("ColdChainEvent", evt, ct);
--            if (evt.ZoneId.HasValue)
+-            var notified = new HashSet<int>();
+-            if (evt.ZoneId.HasValue && notified.Add(evt.ZoneId.Value))
 -            {
 -                await _hubContext.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, ct);
+-            }
+-            if (extraZoneIds is not null)
+-            {
+-                foreach (var zId in extraZoneIds)
+-                {
+-                    if (zId > 0 && notified.Add(zId))
+-                    {
+-                        await _hubContext.Clients.Group($"zone-{zId}").SendAsync("ZoneEvent", evt, ct);
+-                    }
+-                }
 -            }
 -        }
 -        catch (Exception ex)

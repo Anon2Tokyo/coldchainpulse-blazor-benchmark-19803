@@ -103,7 +103,9 @@ public sealed class ColdChainOperationsService
 
             zone.SilenceStartUtc = normStart;
             zone.SilenceEndUtc = normEnd;
-            zone.SilenceReason = zone.SilenceStartUtc.HasValue ? (req.Reason?.Trim() ?? "Scheduled maintenance") : null;
+            zone.SilenceReason = zone.SilenceStartUtc.HasValue
+                ? (string.IsNullOrWhiteSpace(req.Reason) ? "Scheduled maintenance" : req.Reason.Trim())
+                : null;
 
             var summary = zone.SilenceStartUtc.HasValue
                 ? $"Configured silence window on {zone.Code} ({zone.SilenceStartUtc:O} to {zone.SilenceEndUtc:O}): {zone.SilenceReason}"
@@ -125,12 +127,20 @@ public sealed class ColdChainOperationsService
                 "SilenceWindowUpdated", null, null, zone.Id, zone.Code, null,
                 "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Silence window update conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Silence window update conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        if (evt is not null) await _broadcaster.BroadcastAsync(evt, ct);
+        if (evt is not null) await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetZoneByIdAsync(zoneId, ct));
     }
 
@@ -316,7 +326,7 @@ public sealed class ColdChainOperationsService
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 201, null, dto);
     }
 
@@ -363,7 +373,7 @@ public sealed class ColdChainOperationsService
                 .FirstOrDefaultAsync(ct);
 
             var temp = Math.Round(req.TemperatureC, 2);
-            var eval = TieredAlertEngine.Evaluate(zone, batch, temp, recordedAt, prevReading?.Severity);
+            var eval = TieredAlertEngine.Evaluate(zone, batch, req.TemperatureC, recordedAt, prevReading?.Severity);
 
             var reading = new TemperatureReading
             {
@@ -424,12 +434,20 @@ public sealed class ColdChainOperationsService
                 batch.Id, batch.BatchCode, zone.Id, zone.Code, batch.RowVersion,
                 eval.Severity, eval.Message, DateTime.UtcNow);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Reading conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Reading conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 201, null, dto);
     }
 
@@ -494,12 +512,20 @@ public sealed class ColdChainOperationsService
                 reading.Batch?.ZoneId, reading.Batch?.Zone?.Code, reading.Batch?.RowVersion,
                 "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Acknowledgement conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Acknowledgement conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, dto);
     }
 
@@ -530,6 +556,8 @@ public sealed class ColdChainOperationsService
             batch.FreezeRequestedBy = req.RequestedBy.Trim();
             batch.FreezeReason = req.Reason.Trim();
             batch.FreezeRequestedAtUtc = DateTime.UtcNow;
+            batch.FreezeApprovedBy = null;
+            batch.FreezeApprovedAtUtc = null;
             batch.RowVersion += 1;
 
             var summary = $"Freeze requested for {batch.BatchCode} by {batch.FreezeRequestedBy}: {batch.FreezeReason} (v{batch.RowVersion})";
@@ -548,12 +576,24 @@ public sealed class ColdChainOperationsService
 
             evt = new ColdChainEventDto("FreezeRequested", batch.Id, batch.BatchCode, batch.ZoneId, batch.Zone?.Code, batch.RowVersion, "Warning", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, 409, "Optimistic concurrency conflict while requesting freeze.", null);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Freeze request conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Freeze request conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetBatchDetailAsync(batchId, ct));
     }
 
@@ -619,12 +659,24 @@ public sealed class ColdChainOperationsService
 
             evt = new ColdChainEventDto(action, batch.Id, batch.BatchCode, batch.ZoneId, batch.Zone?.Code, batch.RowVersion, req.Approve ? "Critical" : "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, 409, "Optimistic concurrency conflict while reviewing freeze.", null);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Freeze review conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Freeze review conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetBatchDetailAsync(batchId, ct));
     }
 
@@ -654,6 +706,8 @@ public sealed class ColdChainOperationsService
             batch.UnfreezeRequestedBy = req.RequestedBy.Trim();
             batch.UnfreezeReason = req.Reason.Trim();
             batch.UnfreezeRequestedAtUtc = DateTime.UtcNow;
+            batch.UnfreezeApprovedBy = null;
+            batch.UnfreezeApprovedAtUtc = null;
             batch.RowVersion += 1;
 
             var summary = $"Unfreeze requested for {batch.BatchCode} by {batch.UnfreezeRequestedBy} (v{batch.RowVersion}).";
@@ -672,12 +726,24 @@ public sealed class ColdChainOperationsService
 
             evt = new ColdChainEventDto("UnfreezeRequested", batch.Id, batch.BatchCode, batch.ZoneId, batch.Zone?.Code, batch.RowVersion, "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, 409, "Optimistic concurrency conflict while requesting unfreeze.", null);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Unfreeze request conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Unfreeze request conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetBatchDetailAsync(batchId, ct));
     }
 
@@ -734,7 +800,7 @@ public sealed class ColdChainOperationsService
                 EntityId = batch.Id.ToString(),
                 Action = action,
                 Actor = reviewer,
-                Summary = summary,
+                Summary = string.IsNullOrWhiteSpace(req.Notes) ? summary : $"{summary} Notes: {req.Notes.Trim()}",
                 CreatedAtUtc = DateTime.UtcNow
             });
 
@@ -743,12 +809,24 @@ public sealed class ColdChainOperationsService
 
             evt = new ColdChainEventDto(action, batch.Id, batch.BatchCode, batch.ZoneId, batch.Zone?.Code, batch.RowVersion, "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, 409, "Optimistic concurrency conflict while reviewing unfreeze.", null);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Unfreeze review conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Unfreeze review conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetBatchDetailAsync(batchId, ct));
     }
 
@@ -763,6 +841,7 @@ public sealed class ColdChainOperationsService
 
         BatchTransferDto? dto;
         ColdChainEventDto? evt;
+        int originZoneId = 0;
         await _writeGate.Gate.WaitAsync(ct);
         try
         {
@@ -787,6 +866,7 @@ public sealed class ColdChainOperationsService
                 return (false, 409, $"Target zone '{targetZone.Code}' capacity exceeded ({targetOccupied} + {batch.VialCount} > {targetZone.MaxCapacityVials}).", null);
 
             var fromZoneId = batch.ZoneId;
+            originZoneId = fromZoneId;
             var fromZoneCode = batch.Zone?.Code ?? "";
 
             batch.ZoneId = targetZone.Id;
@@ -836,12 +916,24 @@ public sealed class ColdChainOperationsService
 
             evt = new ColdChainEventDto("BatchTransferred", batch.Id, batch.BatchCode, targetZone.Id, targetZone.Code, batch.RowVersion, "Info", summary, DateTime.UtcNow);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, 409, "Optimistic concurrency conflict while transferring batch.", null);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Batch transfer conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Batch transfer conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        await _broadcaster.BroadcastAsync(evt, ct);
+        await _broadcaster.BroadcastAsync(evt, CancellationToken.None, originZoneId);
         return (true, 200, null, dto);
     }
 
@@ -954,17 +1046,18 @@ public sealed class ColdChainOperationsService
         if (string.IsNullOrWhiteSpace(csvContent))
             return (false, 400, "CSV content cannot be empty.", null);
 
+        if (idempotencyKey.Any(c => c < 0x20 || c > 0x7E))
+            return (false, 400, "Idempotency-Key must contain printable ASCII characters only.", null);
         var key = idempotencyKey.Trim();
         if (key.Length > 128)
             return (false, 400, "Idempotency-Key must not exceed 128 characters.", null);
-        if (key.Any(c => c < 0x20 || c == 0x7F))
-            return (false, 400, "Idempotency-Key must not contain control characters.", null);
         var normalized = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").TrimStart('\uFEFF').TrimEnd('\n');
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
         var actor = string.IsNullOrWhiteSpace(operatorId) ? "csv-importer" : operatorId.Trim();
 
         CsvImportResultDto? result;
         ColdChainEventDto? evt = null;
+        int[] affectedZoneIds = Array.Empty<int>();
         int statusCode = 201;
 
         await _writeGate.Gate.WaitAsync(ct);
@@ -998,8 +1091,9 @@ public sealed class ColdChainOperationsService
             if (nonEmptyDataRows == 0)
                 return (false, 400, "CSV must include header and at least one data row.", null);
 
-            var header = lines[headerIdx].TrimStart('\uFEFF').Trim().ToLowerInvariant();
-            if (!header.StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
+            var (hdrOk, hdrCols, _) = ParseCsvLine(lines[headerIdx].TrimStart('\uFEFF'));
+            var expectedCols = new[] { "batch_code", "sensor_code", "temperature_c", "humidity_pct", "recorded_at_utc", "inspector" };
+            if (!hdrOk || hdrCols.Count < 6 || !expectedCols.Where((col, idx) => string.Equals(hdrCols[idx].Trim(), col, StringComparison.OrdinalIgnoreCase)).Count().Equals(6))
                 return (false, 400, "Invalid CSV header. Expected: batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector", null);
 
             var batchesByCode = new Dictionary<string, VaccineBatch>(StringComparer.OrdinalIgnoreCase);
@@ -1014,6 +1108,8 @@ public sealed class ColdChainOperationsService
             int pendingSeq = 0;
 
             var errors = new List<CsvRowErrorDto>();
+            var touchedZones = new HashSet<int>();
+            bool hasCriticalAlert = false;
             int totalRows = nonEmptyDataRows;
             int importedRows = 0;
             int alertsGenerated = 0;
@@ -1121,7 +1217,7 @@ public sealed class ColdChainOperationsService
                 }
 
                 var roundedTemp = Math.Round(tempC, 2);
-                var eval = TieredAlertEngine.Evaluate(batch.Zone!, batch, roundedTemp, recordedAtUtc, prevSeverity);
+                var eval = TieredAlertEngine.Evaluate(batch.Zone!, batch, tempC, recordedAtUtc, prevSeverity);
 
                 var reading = new TemperatureReading
                 {
@@ -1144,6 +1240,8 @@ public sealed class ColdChainOperationsService
                 {
                     alertsGenerated++;
                     if (eval.SuppressedBySilence) suppressedAlerts++;
+                    if (eval.IsActiveAlert && string.Equals(eval.Severity, "Critical", StringComparison.OrdinalIgnoreCase))
+                        hasCriticalAlert = true;
                     _db.AlertRecords.Add(new AlertRecord
                     {
                         BatchId = batch.Id,
@@ -1159,6 +1257,7 @@ public sealed class ColdChainOperationsService
                         TriggeredAtUtc = recordedAtUtc
                     });
                 }
+                touchedZones.Add(batch.ZoneId);
                 importedRows++;
             }
 
@@ -1195,14 +1294,24 @@ public sealed class ColdChainOperationsService
                 job.TotalRows, job.ImportedRows, job.FailedRows,
                 job.AlertsGenerated, job.SuppressedAlerts, errors);
 
-            evt = new ColdChainEventDto("CsvImportCompleted", null, null, null, null, null, alertsGenerated > 0 ? "Warning" : "Info", summary, DateTime.UtcNow);
+            var evtSeverity = hasCriticalAlert ? "Critical" : (alertsGenerated > 0 ? "Warning" : "Info");
+            evt = new ColdChainEventDto("CsvImportCompleted", null, null, null, null, null, evtSeverity, summary, DateTime.UtcNow);
+            affectedZoneIds = touchedZones.ToArray();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"CSV import conflicted with a concurrent write or idempotency constraint ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"CSV import conflicted with a concurrent write or idempotency constraint ({sqlEx.SqliteErrorCode}).", null);
         }
         finally
         {
             _writeGate.Gate.Release();
         }
 
-        if (evt is not null) await _broadcaster.BroadcastAsync(evt, ct);
+        if (evt is not null) await _broadcaster.BroadcastAsync(evt, CancellationToken.None, affectedZoneIds);
         return (true, statusCode, null, result);
     }
 
@@ -1313,6 +1422,14 @@ public sealed class ColdChainOperationsService
             await tx.CommitAsync(ct);
             return (true, 201, null, cal);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5))
+        {
+            return (false, 409, $"Calibration conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
+        catch (SqliteException sqlEx) when (sqlEx.SqliteErrorCode == 19 || sqlEx.SqliteErrorCode == 5)
+        {
+            return (false, 409, $"Calibration conflicted with a concurrent write ({sqlEx.SqliteErrorCode}).", null);
+        }
         finally
         {
             _writeGate.Gate.Release();
@@ -1365,14 +1482,19 @@ public sealed class ColdChainOperationsService
 
     private static async Task<ImmediateTx> BeginImmediateTransactionAsync(ColdChainDbContext db, CancellationToken ct)
     {
+        await db.Database.OpenConnectionAsync(ct);
         var conn = (SqliteConnection)db.Database.GetDbConnection();
-        if (conn.State != ConnectionState.Open)
-        {
-            await conn.OpenAsync(ct);
-        }
         var rawTx = conn.BeginTransaction(IsolationLevel.Serializable, deferred: false);
-        var efTx = await db.Database.UseTransactionAsync(rawTx, ct)
-            ?? throw new InvalidOperationException("Failed to attach immediate SQLite transaction.");
-        return new ImmediateTx(efTx, rawTx);
+        try
+        {
+            var efTx = await db.Database.UseTransactionAsync(rawTx, ct)
+                ?? throw new InvalidOperationException("Failed to attach immediate SQLite transaction.");
+            return new ImmediateTx(efTx, rawTx);
+        }
+        catch
+        {
+            await rawTx.DisposeAsync();
+            throw;
+        }
     }
 }

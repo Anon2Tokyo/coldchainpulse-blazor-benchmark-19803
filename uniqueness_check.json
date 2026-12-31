@@ -2,14 +2,19 @@
   "task_id": 19803,
   "project": "ColdChainPulse",
   "stack": ".NET 8 + Blazor Server + EF Core + SQLite + SignalR",
-  "generated_at_utc": "2026-12-31T15:32:53.174210+00:00",
-  "file_count": 100,
-  "repository_fingerprint_sha256": "728c7148d5b3738548db4c942efebfd6f490ff376486d50d82325a7c47bee3aa",
+  "generated_at_utc": "2026-12-31T17:39:48.579626+00:00",
+  "file_count": 101,
+  "repository_fingerprint_sha256": "8fcafc3bab2945e087fd31dd3216f6ca7443b06046ab518b19cc193a3053a760",
   "files": [
     {
       "path": ".dockerignore",
       "sha256": "99d74778898c72741aa391fd8c697071d7560d547fa30c2995eb8b7b046f66da",
       "bytes": 110
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "16deb914790980bce2310b414d5a0c350e540e1069542c3af4e152b3eb47875f",
+      "bytes": 238
     },
     {
       "path": ".gitignore",
@@ -18,8 +23,8 @@
     },
     {
       "path": "Dockerfile",
-      "sha256": "e0e4eed7e57699172e3710f4fcf30b46196f427c546daea69d0ccc5ccc5d6c28",
-      "bytes": 970
+      "sha256": "54863b13b5e88f051d201136ca887f5107f0d5cabb044f5c0a44bd5ebc7aeb2f",
+      "bytes": 1000
     },
     {
       "path": "LICENSE",
@@ -28,18 +33,18 @@
     },
     {
       "path": "PROVENANCE.md",
-      "sha256": "25f1b68c991e2868bdaaaa1e8a24fac0f25e5f3b638dfcdfd97ef959108599fa",
-      "bytes": 2329
+      "sha256": "66385893ca5b7c64c4e9f0da7231f446d5d8616cc2c17e04d669268306808bf6",
+      "bytes": 2359
     },
     {
       "path": "README.md",
-      "sha256": "64573604b9d18d785b7838cca36cf503acbd4cd5045831705f13094c81e861b4",
-      "bytes": 4670
+      "sha256": "ed3c956b199a72cc1f5fe532c6e5096a7de9b8bb89864c410319943f0e29b3af",
+      "bytes": 4714
     },
     {
       "path": "TASK.md",
-      "sha256": "18d03fb6b6b42cd412bf7a151da8d1c99b7d228adf7d0e6666b1dd53f8e4d0bd",
-      "bytes": 13560
+      "sha256": "c6a1a3276eaa9c7e26171ccdea9ed0aa13ffb08c91feab3eb0b5c6825c176ce1",
+      "bytes": 16488
     },
     {
       "path": "docker-compose.yml",
@@ -47,69 +52,69 @@
       "bytes": 1052
     },
     {
+      "path": "evidence/alt_solution_pass_report.json",
+      "sha256": "89aaf7315de7ba397ea763109c0244d5b96d5ed8f71e652d937cf463a81b2bc1",
+      "bytes": 3906
+    },
+    {
+      "path": "evidence/baseline_fail_report.json",
+      "sha256": "9e051624d46fddb82e0595c681ab17d9f9d8976994018938900e019a9363263e",
+      "bytes": 3796
+    },
+    {
       "path": "evidence/meta_validation_report.json",
-      "sha256": "cb80f3ddd4d5798c13e8798ff5ae3be4532b3aba41346e1bee5e7990950d38ba",
-      "bytes": 1488
+      "sha256": "a84e99c2b62dc67419df20d2445edc64555969ae077c5735cc2d1c70a734a436",
+      "bytes": 2185
     },
     {
-      "path": "evidence/playwright_reference_solution.json",
-      "sha256": "405c9d66a42da733826b0989c75a924468200473704d325d66ef489a7b7c7ebe",
-      "bytes": 1619
+      "path": "evidence/oracle_junit.xml",
+      "sha256": "425310b959bf83801ea1b286a8d7aad52dc50ead805f91d8c71c345a3ba6868c",
+      "bytes": 3374
     },
     {
-      "path": "evidence/playwright_reference_solution_alt.json",
-      "sha256": "10fefb741dceff212b549c6b804ec05f7984bdb1013bb94fd45da98c59979356",
-      "bytes": 1589
+      "path": "evidence/oracle_pass_report.json",
+      "sha256": "db16f89595800a5faf65e4a5fdfe0361148dc0741002d124905f2748b96ffd92",
+      "bytes": 3932
     },
     {
       "path": "evidence/playwright_report.json",
-      "sha256": "a6ffb08df3022747bc5bde48ff0ef1c3c94f2e90515e8f5ab29b34085ba6b211",
+      "sha256": "ada8d39ad6204034ae7baa7aa72b1216c953fc420f2be28efd85308931c5d75f",
       "bytes": 1619
     },
     {
-      "path": "evidence/reference_solution_alt_xunit.trx",
-      "sha256": "3816f710d2d6a86add8074f03271d708de1dd275563c90596c8de8810cb48a8e",
-      "bytes": 23994
-    },
-    {
-      "path": "evidence/reference_solution_xunit.trx",
-      "sha256": "1f02bc9fa8b6dfcde27cf32430a8b76c8ad496a41a31878128e2daf90d52f4bd",
-      "bytes": 23994
-    },
-    {
       "path": "evidence/repro_startup_3x.log",
-      "sha256": "13d97f84ef5104fcd9568a68ccb4e2cd3f0eb9e7bab4aa23ecbd859eab9edb47",
+      "sha256": "1a057fd67950a4138c32434c83b0887be0cc63f918c591112f028245a0d8a05e",
       "bytes": 1373
     },
     {
       "path": "negative_samples/neg_01_r1_silence_bypass_bug.diff",
-      "sha256": "33768452911984e420dd6be2637d2cea726bed0e6211c73de98ed3eeca18dcd1",
-      "bytes": 892
+      "sha256": "cc701ab66e7df71db108bc664d4908808a7b445e9d3ac80bd7e0869c74895083",
+      "bytes": 680
     },
     {
       "path": "negative_samples/neg_02_r2_sod_bypass.diff",
-      "sha256": "dc80067de6d29c8c31c552ac2d21bcc4f94d311ee4d8e8f5b3a1727a9e4fc04b",
-      "bytes": 915
+      "sha256": "99f7821ec32db5eb14b1f5d6566f26ce27d1b608a220dca3bee13b4c9367f2e0",
+      "bytes": 685
     },
     {
       "path": "negative_samples/neg_03_r3_frozen_transfer_guard_bypass.diff",
-      "sha256": "4272a8f360392aab96e9d33d585e603af129493f52bc7a9039d8bdc5db46abbc",
-      "bytes": 1016
+      "sha256": "b9713d4d55e68e7b1a712815b937a8dde619d77b3032fb41c81bc1f9a70e35ed",
+      "bytes": 786
     },
     {
       "path": "negative_samples/neg_04_r4_csv_non_idempotent.diff",
-      "sha256": "c06fed3b70c1c7c5a8dfa910726a5536a2d792890350dc91d455904319ac056e",
-      "bytes": 819
+      "sha256": "9ed8f59b1b767781ee9cbc07faf5f8eda247e52cc6bef2317a98b37fff0f5769",
+      "bytes": 591
     },
     {
       "path": "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff",
-      "sha256": "e8f457dd4bacbf69620c958f84ac7cb3ffc81024b4c1b2099ca4136cabe76bb3",
-      "bytes": 959
+      "sha256": "6dd1871b36aafeff8d0609abbcb1a14e37a55a07126d326727f96dcee0086faa",
+      "bytes": 1242
     },
     {
       "path": "reference_solution/ColdChainPulse.sln",
-      "sha256": "07bc7833c43d9f8f03bbd462045b7de181183ca9b2a6a35fef97b57005a8e46e",
-      "bytes": 1302
+      "sha256": "95f3f547ffb0dee653b44a42abdddbc1a406adca60bdfb796d4c8f4c79dcb42d",
+      "bytes": 1275
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj",
@@ -138,8 +143,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/BatchDetail.razor",
-      "sha256": "41a31135dc93b73456df256340b190ec029f441258e6c12f3e8702f5a93f95ef",
-      "bytes": 16565
+      "sha256": "f374504dd23379a9867744f0781bc9b9819e537a37380de6f7268c710483a404",
+      "bytes": 17762
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Batches.razor",
@@ -148,8 +153,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Home.razor",
-      "sha256": "8461bac73de05e480c01b4c5fb873db0df60f5b25ad9fcfac80de0a4e4e6a64a",
-      "bytes": 6562
+      "sha256": "911f8907d5f398977c5f6fac3158ebad5aa99be93356b0e88f03224cbd56370e",
+      "bytes": 8032
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Imports.razor",
@@ -168,8 +173,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Pages/Zones.razor",
-      "sha256": "08b0e5b9d752902d15725df15e47de1d8574ab1b2a0b0bed1f6ec88909f2969d",
-      "bytes": 5193
+      "sha256": "87f20c812fc641488b0b7011b37b03bb86260bce1c7242dd135c738f6ab8b3e5",
+      "bytes": 6077
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Components/Routes.razor",
@@ -213,8 +218,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Hubs/ColdChainHub.cs",
-      "sha256": "19f8de739e3b7a024a8b7e5c0746c4c2289b45c49941be2cdc2cc6b93d171055",
-      "bytes": 1685
+      "sha256": "4c39601cb0f6e91f924a98309f1fce0902b3231a4813c8343dfe89f26836836f",
+      "bytes": 2178
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Program.cs",
@@ -223,8 +228,8 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs",
-      "sha256": "f5cfa06929dc91386a49a1ace4e2dfd66ba7c1e979873c3b78a600c6ee759b70",
-      "bytes": 62880
+      "sha256": "cd846d5ec82fa1ebcde2d3697633ea6428ef4b829ca01a537b86c86ceeec959a",
+      "bytes": 70512
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs",
@@ -238,13 +243,13 @@
     },
     {
       "path": "reference_solution/src/ColdChainPulse.Web/wwwroot/app.css",
-      "sha256": "02d4b9f098411aca7872924511a08d337e7b9bb0e53ebb94aeda0ca0a3b1e750",
-      "bytes": 4560
+      "sha256": "67da68179c7c2d03305f549cbef53dfbfdfbf33a7e5d3b204382245164472a0c",
+      "bytes": 4566
     },
     {
       "path": "reference_solution_alt/ColdChainPulseAlt.sln",
-      "sha256": "72cb0aad254dce40fd386925e76fe5d9ab808cb0ce73c54391738d2396f2e186",
-      "bytes": 1302
+      "sha256": "4428896b4081882c04c7088f2f92aa7f4964b89fed52392455006af3c66599ab",
+      "bytes": 1275
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/ColdChainPulse.Alt.csproj",
@@ -273,8 +278,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/BatchDetail.razor",
-      "sha256": "3c98bb2c84862e2049841a3058f011023446af72b1745758b0c4817a1c680217",
-      "bytes": 16560
+      "sha256": "1f7b70f807e20cf223266b5865479b6e2424b4f3e7fd92dd456eb867cf584905",
+      "bytes": 17757
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Batches.razor",
@@ -283,8 +288,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Home.razor",
-      "sha256": "6d5c4f6bdfdb9806e7891b39ea7c262a2770e8d338e4602187be51232e3b2f2c",
-      "bytes": 6530
+      "sha256": "ce683969f099f19068126146642fea8b34897d6226043e8fa9983f3681cca8f6",
+      "bytes": 7993
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Imports.razor",
@@ -303,8 +308,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Pages/Zones.razor",
-      "sha256": "fb6f850eca7d2709104a9a651eee279d8daea8f4d5c793eda7948a37271fe67f",
-      "bytes": 5170
+      "sha256": "847eed5b5c21baabb15f7a8a5ff8335d55d0531fcbbd34d77281c91d901d0c7c",
+      "bytes": 6054
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Components/Routes.razor",
@@ -318,8 +323,8 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltColdChainRepository.cs",
-      "sha256": "dddc6f8c01ffa440ebf568fc8166ddc2f569af8f6dcfa47374011acf0bd68f33",
-      "bytes": 69919
+      "sha256": "61831af98fca633c05b08e985592304e813b9b84c22f8fa2f09d83f08920c9d7",
+      "bytes": 72265
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/AltDtos.cs",
@@ -328,13 +333,13 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/SignalREventPump.cs",
-      "sha256": "3c42518c4e185766cdd4f931856e20f0ad93009262f916b175fe42db7a876764",
-      "bytes": 2535
+      "sha256": "2175a0da65c4b85eb55cdf72c766286334da5c7ac25c215f1afe09b2c995b019",
+      "bytes": 3313
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Infrastructure/SqliteSchemaAndSeed.cs",
-      "sha256": "fe741996ca8613f36a55bef46dcbe7d52ed97045ac0a7129aef0cd13d00357d1",
-      "bytes": 13730
+      "sha256": "ad8ab4e40eabbe9b9e9595574f6aa11dd8b2cfbab8e7b2d83029aece521b8edf",
+      "bytes": 14204
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/Program.cs",
@@ -343,18 +348,18 @@
     },
     {
       "path": "reference_solution_alt/src/ColdChainPulse.Alt/wwwroot/app.css",
-      "sha256": "02d4b9f098411aca7872924511a08d337e7b9bb0e53ebb94aeda0ca0a3b1e750",
-      "bytes": 4560
+      "sha256": "67da68179c7c2d03305f549cbef53dfbfdfbf33a7e5d3b204382245164472a0c",
+      "bytes": 4566
     },
     {
       "path": "scripts/generate_integrity.py",
-      "sha256": "5d78f05f80090d0063010da51d6851b71bdfd247dc9b0acc5dd9979d4014c496",
-      "bytes": 3720
+      "sha256": "b99ee0e6c733b9e9f2857a3131b6f55e4128dc82dacf1d5775d35b146fbcaeba",
+      "bytes": 4281
     },
     {
       "path": "scripts/repro_cold_start_3x.sh",
-      "sha256": "177e979892ad8f88bcfec96949862f2f468b89fa82223cb7b00e43663ab332de",
-      "bytes": 4368
+      "sha256": "9fd0df4062d2f4c5ad0d9bb2550a533ae51d93be1c1330631659a44a048d4151",
+      "bytes": 4571
     },
     {
       "path": "scripts/run_meta_validation.sh",
@@ -363,8 +368,8 @@
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/BlackBoxVerificationTests.cs",
-      "sha256": "0b989d2f1b385aaa2ffc8a0a08c7ca96bf01f6e8a7d161ec520c8c392c7a0d68",
-      "bytes": 55511
+      "sha256": "9be5a6e7b7db7c80f5a1a58c9181488a3e91c2e1657c4278340e9cd021a13e6c",
+      "bytes": 58679
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj",
@@ -373,13 +378,13 @@
     },
     {
       "path": "verifier/check_blackbox_purity.py",
-      "sha256": "96b32df4714119999018cf0cdb13afaea723fe1e8f4b1b6cf582f89c11bdb626",
-      "bytes": 1878
+      "sha256": "15bd60597465cd7f05537385c721fc6eaf5a00e5344ce70d4e7aa12c5b793dd4",
+      "bytes": 2535
     },
     {
       "path": "verifier/check_persistence.py",
-      "sha256": "842f2957e26210695c6b8580949f91c3e34f6dd4627c740e9a642b509878ba7a",
-      "bytes": 11788
+      "sha256": "6ba3b1f1343069e9ed60546e45fe5cd4997a1ba5ce94ce9f1847d2cc04d0150b",
+      "bytes": 12020
     },
     {
       "path": "verifier/playwright_verify.py",
@@ -393,8 +398,8 @@
     },
     {
       "path": "workspace/ColdChainPulse.sln",
-      "sha256": "bcde0c2d1daef60ec99e498b023694943de2fbf640aba6ee6e58b03d2a4651ab",
-      "bytes": 1302
+      "sha256": "61bc51c55aa2b331dc294b63e9ba07da00d4560fe0c41b64bd3632a54fa0afda",
+      "bytes": 1275
     },
     {
       "path": "workspace/src/ColdChainPulse.Web/ColdChainPulse.Web.csproj",

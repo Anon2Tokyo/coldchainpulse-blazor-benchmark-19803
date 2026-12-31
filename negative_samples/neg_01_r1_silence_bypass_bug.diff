@@ -1,6 +1,5 @@
-diff '--color=auto' -ruN orig/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs mod/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs
---- a/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs	2026-12-31 06:00:49.050159414 +0000
-+++ b/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs	2026-12-31 06:00:49.062159414 +0000
+--- a/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs
++++ b/src/ColdChainPulse.Web/Services/TieredAlertEngine.cs
 @@ -61,18 +61,8 @@
  
          if (inSilenceWindow)

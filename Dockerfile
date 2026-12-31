@@ -3,7 +3,7 @@ ARG TARGET_PROJECT=reference_solution/src/ColdChainPulse.Web/ColdChainPulse.Web.
 WORKDIR /src
 COPY . .
 RUN dotnet restore "$TARGET_PROJECT" \
-    && dotnet publish "$TARGET_PROJECT" -c Release -o /app/publish --no-restore \
+    && dotnet publish "$TARGET_PROJECT" -c Release -p:TreatWarningsAsErrors=true -o /app/publish --no-restore \
     && basename "$TARGET_PROJECT" .csproj | awk '{print $0".dll"}' > /app/publish/entrypoint.txt
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0.11-bookworm-slim AS runtime

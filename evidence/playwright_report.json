@@ -1,5 +1,5 @@
 {
-  "base_url": "http://127.0.0.1:5222",
+  "base_url": "http://127.0.0.1:5091",
   "checks": [
     {
       "name": "dashboard_live_signalr",
@@ -39,7 +39,7 @@
     {
       "name": "r4_ui_csv_idempotent_replay",
       "ok": true,
-      "detail": "key=pw-idem-1798696923213"
+      "detail": "key=pw-idem-1798738658558"
     },
     {
       "name": "offline_zero_external_requests",

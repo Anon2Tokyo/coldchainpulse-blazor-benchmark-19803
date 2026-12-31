@@ -11,7 +11,7 @@
 - Runs **100% offline** with zero external CDN, font, or third-party API dependencies (verified by Playwright `external_requests == 0`).
 
 ## 3. Third-Party Open-Source Dependencies
-All external packages are standard open-source libraries referenced via NuGet/PyPI lock specifications under permissive licenses:
+All external packages are standard open-source libraries pinned by version in project files (`.csproj`) and installed via NuGet/PyPI under permissive licenses:
 - `Microsoft.EntityFrameworkCore.Sqlite` (8.0.11) — MIT License
 - `Microsoft.Data.Sqlite` (8.0.11) — MIT License
 - `Microsoft.AspNetCore.SignalR.Client` (8.0.11) — MIT License

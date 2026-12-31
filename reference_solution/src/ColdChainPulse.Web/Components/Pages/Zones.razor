@@ -66,7 +66,19 @@
                     <td data-testid="zone-silence-@z.Code">
                         @if (z.SilenceStartUtc.HasValue && z.SilenceEndUtc.HasValue)
                         {
-                            <span class="badge badge-warn">Active until @z.SilenceEndUtc.Value.ToString("HH:mm", CultureInfo.InvariantCulture) UTC (@z.SilenceReason)</span>
+                            var nowUtc = DateTime.UtcNow;
+                            if (nowUtc >= z.SilenceStartUtc.Value && nowUtc <= z.SilenceEndUtc.Value)
+                            {
+                                <span class="badge badge-warn">Active until @z.SilenceEndUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC (@z.SilenceReason)</span>
+                            }
+                            else if (nowUtc < z.SilenceStartUtc.Value)
+                            {
+                                <span class="badge badge-muted">Scheduled @z.SilenceStartUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)..@z.SilenceEndUtc.Value.ToString("HH:mm", CultureInfo.InvariantCulture) UTC (@z.SilenceReason)</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-muted">Expired @z.SilenceEndUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</span>
+                            }
                         }
                         else
                         {

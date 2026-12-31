@@ -43,7 +43,7 @@ def generate():
         lines.append(f"{digest}  {rel}\n")
         agg.update(f"{digest}:{rel}\n".encode("utf-8"))
 
-    (ROOT / "SHA256SUMS.txt").write_text("".join(lines), encoding="utf-8")
+    (ROOT / "SHA256SUMS.txt").write_text("".join(lines), encoding="utf-8", newline="\n")
     payload = {
         "task_id": 19803,
         "project": "ColdChainPulse",
@@ -53,7 +53,11 @@ def generate():
         "repository_fingerprint_sha256": agg.hexdigest(),
         "files": entries,
     }
-    (ROOT / "uniqueness_check.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "uniqueness_check.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     print(f"[Integrity] Generated SHA256SUMS.txt and uniqueness_check.json ({len(entries)} files, fingerprint={agg.hexdigest()[:16]}...)")
 
 def verify():
@@ -87,6 +91,17 @@ def verify():
         for k in extra: print("  EXTRA:", k)
         for k in mismatched: print("  MISMATCH:", k)
         sys.exit(1)
+
+    agg = hashlib.sha256()
+    for rel in sorted(actual):
+        agg.update(f"{actual[rel]}:{rel}\n".encode("utf-8"))
+    if data.get("file_count") != len(actual):
+        print(f"[Integrity] FAILED: file_count mismatch (expected {data.get('file_count')}, actual {len(actual)})", file=sys.stderr)
+        sys.exit(1)
+    if data.get("repository_fingerprint_sha256") != agg.hexdigest():
+        print("[Integrity] FAILED: repository_fingerprint_sha256 mismatch", file=sys.stderr)
+        sys.exit(1)
+
     print(f"[Integrity] VERIFIED 100% parity ({len(actual)} files, 0 missing, 0 extra, 0 mismatches).")
 
 if __name__ == "__main__":

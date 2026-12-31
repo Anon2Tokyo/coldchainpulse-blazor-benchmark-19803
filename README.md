@@ -11,7 +11,7 @@ A self-contained, 100% original `.NET 8 + Blazor Server + EF Core + SQLite + Sig
 ├── LICENSE                         # MIT License with explicit AI training/eval permission
 ├── Dockerfile                      # Pinned .NET 8.0.404 / ASP.NET 8.0.11 offline-runtime image (dynamic TARGET_PROJECT)
 ├── .dockerignore                   # Excludes build outputs, SQLite DBs, and test artifacts from container context
-├── docker-compose.yml              # One-command workspace, reference_solution & coldchain-alt services
+├── docker-compose.yml              # One-command coldchain-workspace, coldchain-reference & coldchain-alt services
 ├── workspace/                      # Untouched baseline (14 legacy features, R1–R5 unimplemented)
 ├── reference_solution/             # Primary reference solution (EF Core DbContextFactory + SignalR direct broadcaster)
 ├── reference_solution_alt/         # Independent alt solution (pure Microsoft.Data.Sqlite + Channel event pump)
@@ -43,7 +43,7 @@ A self-contained, 100% original `.NET 8 + Blazor Server + EF Core + SQLite + Sig
 
 ## Quickstart & Reproduction
 
-Prerequisites: `.NET 8 SDK`, `Python 3.10+` with `playwright` and Chromium.
+Prerequisites: `.NET 8 SDK`, `Python 3.10+` with `playwright` and Chromium, `bash`, `curl`, and GNU `patch`.
 
 ```bash
 # 1. Verify 3x offline cold-start reproducibility (9/9 across workspace, reference_solution, reference_solution_alt)

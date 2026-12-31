@@ -22,7 +22,7 @@ public sealed class ColdChainHub : Hub
 
 public interface IColdChainEventBroadcaster
 {
-    Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default);
+    Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default, params int[] extraZoneIds);
 }
 
 public sealed class SignalRColdChainBroadcaster : IColdChainEventBroadcaster
@@ -38,14 +38,25 @@ public sealed class SignalRColdChainBroadcaster : IColdChainEventBroadcaster
         _logger = logger;
     }
 
-    public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default)
+    public async Task BroadcastAsync(ColdChainEventDto evt, CancellationToken ct = default, params int[] extraZoneIds)
     {
         try
         {
             await _hubContext.Clients.All.SendAsync("ColdChainEvent", evt, ct);
-            if (evt.ZoneId.HasValue)
+            var notified = new HashSet<int>();
+            if (evt.ZoneId.HasValue && notified.Add(evt.ZoneId.Value))
             {
                 await _hubContext.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, ct);
+            }
+            if (extraZoneIds is not null)
+            {
+                foreach (var zId in extraZoneIds)
+                {
+                    if (zId > 0 && notified.Add(zId))
+                    {
+                        await _hubContext.Clients.Group($"zone-{zId}").SendAsync("ZoneEvent", evt, ct);
+                    }
+                }
             }
         }
         catch (Exception ex)

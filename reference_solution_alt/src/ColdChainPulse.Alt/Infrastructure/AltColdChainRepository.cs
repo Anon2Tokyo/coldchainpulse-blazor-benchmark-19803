@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -27,6 +28,9 @@ public sealed class AltColdChainRepository
         await cmd.ExecuteNonQueryAsync(ct);
         return conn;
     }
+
+    private static SqliteTransaction BeginImmediate(SqliteConnection conn)
+        => conn.BeginTransaction(IsolationLevel.Serializable, deferred: false);
 
     private static DateTime NormalizeUtc(DateTime dt) => dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() : DateTime.SpecifyKind(dt, DateTimeKind.Utc);
     private static DateTime ParseUtc(string s) => DateTime.SpecifyKind(DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal), DateTimeKind.Utc);
@@ -79,7 +83,7 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
             await using var sel = conn.CreateCommand();
             sel.Transaction = tx;
             sel.CommandText = "SELECT Code FROM StorageZones WHERE Id=@id;";
@@ -90,7 +94,7 @@ public sealed class AltColdChainRepository
 
             var start = normStart.HasValue ? normStart.Value.ToString("O") : null;
             var end = normEnd.HasValue ? normEnd.Value.ToString("O") : null;
-            var reason = start is not null ? (req.Reason?.Trim() ?? "Scheduled maintenance") : null;
+            var reason = start is not null ? (string.IsNullOrWhiteSpace(req.Reason) ? "Scheduled maintenance" : req.Reason.Trim()) : null;
 
             await using var upd = conn.CreateCommand();
             upd.Transaction = tx;
@@ -105,9 +109,13 @@ public sealed class AltColdChainRepository
             await InsertAuditAsync(conn, tx, "StorageZone", zoneId.ToString(), "SilenceWindowUpdated", actor, summary, ct);
             await tx.CommitAsync(ct);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while updating silence window due to a concurrent write.", null);
+        }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(new EventEnvelope("SilenceWindowUpdated", null, null, zoneId, zoneCode, null, "Info", summary, DateTime.UtcNow), ct);
+        await _bus.PublishAsync(new EventEnvelope("SilenceWindowUpdated", null, null, zoneId, zoneCode, null, "Info", summary, DateTime.UtcNow), CancellationToken.None);
         return (true, 200, null, await GetZoneByIdAsync(zoneId, ct));
     }
 
@@ -278,18 +286,19 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             await using var zcmd = conn.CreateCommand();
             zcmd.Transaction = tx;
             zcmd.CommandText = "SELECT Code, Name, MaxCapacityVials, COALESCE((SELECT SUM(VialCount) FROM VaccineBatches WHERE ZoneId=StorageZones.Id), 0) FROM StorageZones WHERE Id=@id;";
             zcmd.Parameters.AddWithValue("@id", req.ZoneId);
             string zCode, zName;
-            int maxCap, occ;
+            int maxCap;
+            long occ;
             await using (var zr = await zcmd.ExecuteReaderAsync(ct))
             {
                 if (!await zr.ReadAsync(ct)) return (false, 404, "Storage zone not found.", null);
-                zCode = zr.GetString(0); zName = zr.GetString(1); maxCap = zr.GetInt32(2); occ = zr.GetInt32(3);
+                zCode = zr.GetString(0); zName = zr.GetString(1); maxCap = zr.GetInt32(2); occ = zr.GetInt64(3);
             }
 
             var code = req.BatchCode.Trim();
@@ -330,7 +339,7 @@ public sealed class AltColdChainRepository
         }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(evt, ct);
+        await _bus.PublishAsync(evt, CancellationToken.None);
         return (true, 201, null, dto);
     }
 
@@ -374,7 +383,7 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             string bCode, bStatus, zCode;
             int zId, rv;
@@ -435,7 +444,7 @@ public sealed class AltColdChainRepository
             var hum = Math.Round(req.HumidityPct, 1);
             var insp = string.IsNullOrWhiteSpace(req.Inspector) ? "op-default" : req.Inspector.Trim();
             var notes = req.Notes?.Trim() ?? "";
-            var eval = EvaluateThreshold(bCode, zCode, zMin, zMax, zCrit, silS, silE, temp, recUtc, prevSev);
+            var eval = EvaluateThreshold(bCode, zCode, zMin, zMax, zCrit, silS, silE, req.TemperatureC, recUtc, prevSev);
             bool whileFrozen = bStatus == "Frozen";
 
             int rId;
@@ -473,9 +482,13 @@ public sealed class AltColdChainRepository
             dto = new ReadingView(rId, batchId, bCode, req.SensorId, sCode, temp, hum, insp, notes, recUtc, eval.OutOfRange, eval.Severity, whileFrozen, false, null, null);
             evt = new EventEnvelope(eval.OutOfRange ? "AlertTriggered" : "ReadingRecorded", batchId, bCode, zId, zCode, rv, eval.Severity, eval.Msg, DateTime.UtcNow);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while recording reading due to a concurrent write.", null);
+        }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(evt, ct);
+        await _bus.PublishAsync(evt, CancellationToken.None);
         return (true, 201, null, dto);
     }
 
@@ -488,7 +501,7 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             await using var sel = conn.CreateCommand();
             sel.Transaction = tx;
@@ -543,9 +556,13 @@ public sealed class AltColdChainRepository
             dto = new ReadingView(readingId, bId, bCode, sId, sCode, temp, hum, insp, newNotes, recUtc, oor, sev, frz, true, ackBy, ackAt);
             evt = new EventEnvelope("ReadingAcknowledged", bId, bCode, zId, zCode, rv, "Info", summary, ackAt);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while acknowledging reading due to a concurrent write.", null);
+        }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(evt, ct);
+        await _bus.PublishAsync(evt, CancellationToken.None);
         return (true, 200, null, dto);
     }
 
@@ -562,7 +579,7 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             string bCode, status, zCode;
             int zId, rv;
@@ -599,7 +616,7 @@ public sealed class AltColdChainRepository
             {
                 case "freeze-request":
                     if (status != "Active") return (false, 409, $"Cannot request freeze from '{status}'.", null);
-                    sql = "UPDATE VaccineBatches SET Status='FreezeRequested', FreezeRequestedBy=@actor, FreezeReason=@rsn, FreezeRequestedAtUtc=@now, RowVersion=RowVersion+1 WHERE Id=@id AND RowVersion=@exp;";
+                    sql = "UPDATE VaccineBatches SET Status='FreezeRequested', FreezeRequestedBy=@actor, FreezeReason=@rsn, FreezeRequestedAtUtc=@now, FreezeApprovedBy=NULL, FreezeApprovedAtUtc=NULL, RowVersion=RowVersion+1 WHERE Id=@id AND RowVersion=@exp;";
                     upd.Parameters.AddWithValue("@rsn", reasonOrNotes!.Trim());
                     action = "FreezeRequested"; sev = "Warning";
                     summary = $"Freeze requested for {bCode} by {cleanActor} (v{rv + 1}).";
@@ -623,7 +640,7 @@ public sealed class AltColdChainRepository
                     break;
                 case "unfreeze-request":
                     if (status != "Frozen") return (false, 409, $"Cannot request unfreeze from '{status}'.", null);
-                    sql = "UPDATE VaccineBatches SET Status='UnfreezeRequested', UnfreezeRequestedBy=@actor, UnfreezeReason=@rsn, UnfreezeRequestedAtUtc=@now, RowVersion=RowVersion+1 WHERE Id=@id AND RowVersion=@exp;";
+                    sql = "UPDATE VaccineBatches SET Status='UnfreezeRequested', UnfreezeRequestedBy=@actor, UnfreezeReason=@rsn, UnfreezeRequestedAtUtc=@now, UnfreezeApprovedBy=NULL, UnfreezeApprovedAtUtc=NULL, RowVersion=RowVersion+1 WHERE Id=@id AND RowVersion=@exp;";
                     upd.Parameters.AddWithValue("@rsn", reasonOrNotes!.Trim());
                     action = "UnfreezeRequested";
                     summary = $"Unfreeze requested for {bCode} by {cleanActor} (v{rv + 1}).";
@@ -653,14 +670,21 @@ public sealed class AltColdChainRepository
             int affected = await upd.ExecuteNonQueryAsync(ct);
             if (affected == 0) return (false, 409, "Optimistic concurrency conflict during update.", null);
 
-            await InsertAuditAsync(conn, tx, "VaccineBatch", batchId.ToString(), action, cleanActor, summary, ct);
+            var auditSummary = (mode == "freeze-review" || mode == "unfreeze-review") && !string.IsNullOrWhiteSpace(reasonOrNotes)
+                ? $"{summary} Notes: {reasonOrNotes.Trim()}"
+                : summary;
+            await InsertAuditAsync(conn, tx, "VaccineBatch", batchId.ToString(), action, cleanActor, auditSummary, ct);
             await tx.CommitAsync(ct);
 
             evt = new EventEnvelope(action, batchId, bCode, zId, zCode, rv + 1, sev, summary, now);
         }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while transitioning freeze state due to a concurrent update.", null);
+        }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(evt, ct);
+        await _bus.PublishAsync(evt, CancellationToken.None);
         return (true, 200, null, await GetBatchDetailAsync(batchId, ct));
     }
 
@@ -671,11 +695,12 @@ public sealed class AltColdChainRepository
 
         TransferView dto;
         EventEnvelope evt;
+        int originZoneId = 0;
         await _writeLock.WaitAsync(ct);
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             string bCode, status, fromCode;
             int fromZoneId, vials, rv;
@@ -687,6 +712,7 @@ public sealed class AltColdChainRepository
                 await using var r = await sel.ExecuteReaderAsync(ct);
                 if (!await r.ReadAsync(ct)) return (false, 404, "Batch not found.", null);
                 bCode = r.GetString(0); status = r.GetString(1); fromZoneId = r.GetInt32(2); fromCode = r.GetString(3);
+                originZoneId = fromZoneId;
                 vials = r.GetInt32(4); rv = r.GetInt32(5);
             }
 
@@ -695,7 +721,8 @@ public sealed class AltColdChainRepository
             if (fromZoneId == req.TargetZoneId) return (false, 400, "TargetZoneId must differ from current ZoneId.", null);
 
             string toCode;
-            int maxCap, occ;
+            int maxCap;
+            long occ;
             await using (var tz = conn.CreateCommand())
             {
                 tz.Transaction = tx;
@@ -703,10 +730,10 @@ public sealed class AltColdChainRepository
                 tz.Parameters.AddWithValue("@id", req.TargetZoneId);
                 await using var r = await tz.ExecuteReaderAsync(ct);
                 if (!await r.ReadAsync(ct)) return (false, 404, "Target storage zone not found.", null);
-                toCode = r.GetString(0); maxCap = r.GetInt32(1); occ = r.GetInt32(2);
+                toCode = r.GetString(0); maxCap = r.GetInt32(1); occ = r.GetInt64(2);
             }
 
-            if ((long)occ + vials > maxCap) return (false, 409, $"Target zone '{toCode}' capacity exceeded.", null);
+            if (occ + vials > maxCap) return (false, 409, $"Target zone '{toCode}' capacity exceeded.", null);
 
             await using (var u = conn.CreateCommand())
             {
@@ -754,16 +781,18 @@ public sealed class AltColdChainRepository
         }
         finally { _writeLock.Release(); }
 
-        await _bus.PublishAsync(evt, ct);
+        await _bus.PublishAsync(evt, CancellationToken.None, originZoneId);
         return (true, 200, null, dto);
     }
 
     public async Task<(bool Ok, int Code, string? Err, CsvImportView? Data)> ImportReadingsCsvAsync(string key, string csvContent, string operatorId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(key)) return (false, 400, "Idempotency-Key is required.", null);
+        if (key.Any(ch => ch < 0x20 || ch > 0x7E))
+            return (false, 400, "Invalid Idempotency-Key (max 128 printable ASCII characters).", null);
         var cleanKey = key.Trim();
-        if (cleanKey.Length > 128 || cleanKey.Any(ch => ch < 0x20 || ch == 0x7F))
-            return (false, 400, "Invalid Idempotency-Key (max 128 printable characters).", null);
+        if (cleanKey.Length > 128)
+            return (false, 400, "Invalid Idempotency-Key (max 128 printable ASCII characters).", null);
         if (string.IsNullOrWhiteSpace(csvContent)) return (false, 400, "CSV content cannot be empty.", null);
         var norm = csvContent.Replace("\r\n", "\n").Replace("\r", "\n").TrimStart('\uFEFF').TrimEnd('\n');
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(norm))).ToLowerInvariant();
@@ -771,13 +800,14 @@ public sealed class AltColdChainRepository
 
         CsvImportView res;
         EventEnvelope? evt = null;
+        int[] affectedZoneIds = Array.Empty<int>();
         int code = 201;
 
         await _writeLock.WaitAsync(ct);
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
 
             await using (var chk = conn.CreateCommand())
             {
@@ -799,10 +829,14 @@ public sealed class AltColdChainRepository
             var lines = norm.Split('\n', StringSplitOptions.None);
             int headerIdx = Array.FindIndex(lines, l => !string.IsNullOrWhiteSpace(l));
             if (headerIdx < 0 || headerIdx + 1 >= lines.Length) return (false, 400, "CSV must include header and at least one row.", null);
-            if (!lines[headerIdx].TrimStart('\uFEFF').Trim().ToLowerInvariant().StartsWith("batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector"))
+            var (hdrOk, hdrCols, _) = ParseCsvLine(lines[headerIdx].TrimStart('\uFEFF'));
+            var expectedCols = new[] { "batch_code", "sensor_code", "temperature_c", "humidity_pct", "recorded_at_utc", "inspector" };
+            if (!hdrOk || hdrCols.Count < 6 || expectedCols.Where((c, idx) => string.Equals(hdrCols[idx].Trim(), c, StringComparison.OrdinalIgnoreCase)).Count() != 6)
                 return (false, 400, "Invalid CSV header.", null);
 
             var errors = new List<CsvErrView>();
+            var touchedZones = new HashSet<int>();
+            bool hasCriticalAlert = false;
             int total = lines.Skip(headerIdx + 1).Count(l => !string.IsNullOrWhiteSpace(l));
             if (total == 0) return (false, 400, "CSV must include header and at least one row.", null);
             int imported = 0, alerts = 0, suppressed = 0;
@@ -878,7 +912,7 @@ public sealed class AltColdChainRepository
                 }
 
                 var rTemp = Math.Round(tempC, 2);
-                var eval = EvaluateThreshold(canonicalBatchCode, zCode, zMin, zMax, zCrit, silS, silE, rTemp, recUtc, prevSev);
+                var eval = EvaluateThreshold(canonicalBatchCode, zCode, zMin, zMax, zCrit, silS, silE, tempC, recUtc, prevSev);
 
                 int rId;
                 await using (var rins = conn.CreateCommand())
@@ -899,6 +933,8 @@ public sealed class AltColdChainRepository
                 {
                     alerts++;
                     if (eval.Suppressed) suppressed++;
+                    if (eval.IsActive && string.Equals(eval.Severity, "Critical", StringComparison.OrdinalIgnoreCase))
+                        hasCriticalAlert = true;
                     await using var ains = conn.CreateCommand();
                     ains.Transaction = tx;
                     ains.CommandText = "INSERT INTO AlertRecords(BatchId,ZoneId,ReadingId,Severity,TemperatureC,EscalatedFromConsecutiveWarning,SuppressedBySilence,SilenceBypassed,IsActive,Message,TriggeredAtUtc) VALUES(@b,@z,@r,@sev,@t,@esc,@sup,@byp,@act,@msg,@dt);";
@@ -910,6 +946,7 @@ public sealed class AltColdChainRepository
                     ains.Parameters.AddWithValue("@dt", recUtc.ToString("O"));
                     await ains.ExecuteNonQueryAsync(ct);
                 }
+                touchedZones.Add(zId);
                 imported++;
             }
 
@@ -932,7 +969,9 @@ public sealed class AltColdChainRepository
             await tx.CommitAsync(ct);
 
             res = new CsvImportView(jobId, cleanKey, hash, false, total, imported, errors.Count, alerts, suppressed, errors);
-            evt = new EventEnvelope("CsvImportCompleted", null, null, null, null, null, alerts > 0 ? "Warning" : "Info", summary, DateTime.UtcNow);
+            var evtSev = hasCriticalAlert ? "Critical" : (alerts > 0 ? "Warning" : "Info");
+            evt = new EventEnvelope("CsvImportCompleted", null, null, null, null, null, evtSev, summary, DateTime.UtcNow);
+            affectedZoneIds = touchedZones.ToArray();
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
         {
@@ -940,7 +979,7 @@ public sealed class AltColdChainRepository
         }
         finally { _writeLock.Release(); }
 
-        if (evt is not null) await _bus.PublishAsync(evt, ct);
+        if (evt is not null) await _bus.PublishAsync(evt, CancellationToken.None, affectedZoneIds);
         return (true, code, null, res);
     }
 
@@ -1030,7 +1069,7 @@ public sealed class AltColdChainRepository
         try
         {
             await using var conn = await OpenAsync(ct);
-            await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+            await using var tx = BeginImmediate(conn);
             await using var sc = conn.CreateCommand();
             sc.Transaction = tx;
             sc.CommandText = "SELECT SensorCode FROM SensorDevices WHERE Id=@id;";
@@ -1058,6 +1097,10 @@ public sealed class AltColdChainRepository
             await InsertAuditAsync(conn, tx, "SensorDevice", sensorId.ToString(), "SensorCalibrated", tech, string.Create(CultureInfo.InvariantCulture, $"Calibrated sensor {codeObj} with offset {offset:+0.000;-0.000;0.000}C."), ct);
             await tx.CommitAsync(ct);
             return (true, 201, null, new CalibrationView(id, sensorId, offset, tech, notes, now));
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 19 or 5)
+        {
+            return (false, 409, "Conflict while recording calibration due to a concurrent write.", null);
         }
         finally { _writeLock.Release(); }
     }

@@ -51,6 +51,7 @@ def phase_write():
         "zoneId": 3,
         "vialCount": 250,
         "expiryDateUtc": "2027-10-01T00:00:00Z",
+        "operatorId": "persist-op-1",
     })
     assert code == 201, f"Expected 201 creating persistence batch, got {code}: {batch}"
     batch_id = batch["id"]
@@ -72,6 +73,7 @@ def phase_write():
         "zoneId": 3,
         "vialCount": 100,
         "expiryDateUtc": "2027-10-01T00:00:00Z",
+        "operatorId": "persist-op-2",
     })
     assert code == 201, f"Expected 201 creating transfer persistence batch, got {code}: {tr_batch}"
     tr_batch_id = tr_batch["id"]
@@ -110,6 +112,7 @@ def phase_write():
         "zoneId": 2,
         "vialCount": 50,
         "expiryDateUtc": "2027-10-01T00:00:00Z",
+        "operatorId": "persist-op-alert",
     })
     assert code == 201, f"Expected 201 creating alert persistence batch, got {code}: {alert_batch}"
     alert_batch_id = alert_batch["id"]
@@ -244,9 +247,10 @@ def phase_verify():
         f"Audit logs missing after restart: {code} {logs}"
     )
     assert any(
-        "persist-op-1" in (a.get("actor") or "") or "Persist-Probe" in (a.get("details") or "")
+        any(tok in (a.get("actor") or "") for tok in ("persist-op-1", "persist-op-2", "persist-tech"))
+        or any(tok in (a.get("summary") or a.get("details") or "") for tok in ("Persist-Probe", "VAC-PERSIST-999", "VAC-PERSIST-TR-998"))
         for a in logs
-    ), f"Expected write-phase audit log entry (persist-op-1 / Persist-Probe) after restart, got: {logs[:10]}"
+    ), f"Expected write-phase audit log entry after restart, got: {logs[:10]}"
 
     print(f"[Persistence] VERIFY phase OK (R1 silence + R2 SoD + R3 transfer + R4 Idempotency-Key + R1 AlertRecords + SensorCalibrations + AuditLogs persisted across restart)")
 

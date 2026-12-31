@@ -228,6 +228,8 @@ else
 
     private string? _feedback;
     private bool _isError;
+    private int _loadedBatchId;
+    private long _loadVersion;
     private HubConnection? _hubConnection;
     private IDisposable? _hubSubscription;
     private bool _hubConnected;
@@ -235,6 +237,14 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_loadedBatchId != Id)
+        {
+            _loadedBatchId = Id;
+            _feedback = null;
+            _isError = false;
+            _sensorId = 0;
+            _targetZoneId = 0;
+        }
         _sensors = await OpsSvc.GetSensorsAsync();
         _zones = await OpsSvc.GetZonesAsync();
         await LoadAsync();
@@ -242,14 +252,41 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender || _disposed) return;
 
-        _hubConnection = new HubConnectionBuilder()
+        var conn = new HubConnectionBuilder()
             .WithUrl(Nav.ToAbsoluteUri("/hubs/coldchain"))
             .WithAutomaticReconnect()
             .Build();
+        _hubConnection = conn;
 
-        _hubSubscription = _hubConnection.On<EventEnvelope>("ColdChainEvent", async evt =>
+        conn.Reconnecting += _ =>
+        {
+            _hubConnected = false;
+            return SafeStateHasChangedAsync();
+        };
+        conn.Reconnected += async _ =>
+        {
+            if (_disposed) return;
+            _hubConnected = true;
+            try
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (_disposed) return;
+                    await LoadAsync();
+                    if (!_disposed) StateHasChanged();
+                });
+            }
+            catch { }
+        };
+        conn.Closed += _ =>
+        {
+            _hubConnected = false;
+            return SafeStateHasChangedAsync();
+        };
+
+        _hubSubscription = conn.On<EventEnvelope>("ColdChainEvent", async evt =>
         {
             if (_disposed) return;
             if (evt.BatchId == Id || evt.BatchId is null)
@@ -260,28 +297,23 @@ else
                     {
                         if (_disposed) return;
                         await LoadAsync();
-                        StateHasChanged();
+                        if (!_disposed) StateHasChanged();
                     });
                 }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
+                catch { }
             }
         });
 
         try
         {
-            await _hubConnection.StartAsync();
-            if (_disposed) return;
-            _hubConnected = true;
-            if (!_disposed)
+            await conn.StartAsync();
+            if (_disposed)
             {
-                try
-                {
-                    await InvokeAsync(StateHasChanged);
-                }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
+                try { await conn.DisposeAsync(); } catch { }
+                return;
             }
+            _hubConnected = true;
+            await SafeStateHasChangedAsync();
         }
         catch
         {
@@ -289,10 +321,27 @@ else
         }
     }
 
+    private async Task SafeStateHasChangedAsync()
+    {
+        if (_disposed) return;
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (!_disposed) StateHasChanged();
+            });
+        }
+        catch { }
+    }
+
     private async Task LoadAsync()
     {
-        _detail = await OpsSvc.GetBatchDetailAsync(Id);
-        _zones = await OpsSvc.GetZonesAsync();
+        var version = ++_loadVersion;
+        var detail = await OpsSvc.GetBatchDetailAsync(Id);
+        var zones = await OpsSvc.GetZonesAsync();
+        if (version != _loadVersion || _disposed) return;
+        _detail = detail;
+        _zones = zones;
         if (_detail is not null)
         {
             var zoneSensors = _sensors.Where(s => s.ZoneId == _detail.ZoneId).ToList();

@@ -12,8 +12,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 LOG_OUT="${1:-$REPO_ROOT/evidence/repro_startup_3x.log}"
 mkdir -p "$(dirname "$LOG_OUT")"
 
-exec > >(tee "$LOG_OUT") 2>&1
-
+main() {
 echo "=== ColdChainPulse 3x Offline Cold-Start Reproducibility Check ==="
 echo "Date UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "dotnet --version: $(dotnet --version)"
@@ -28,7 +27,15 @@ cleanup() {
     kill "$ACTIVE_PID" 2>/dev/null || true
     wait "$ACTIVE_PID" 2>/dev/null || true
   fi
-  rm -rf "$PUB_BASE" "$ACTIVE_DB" "${ACTIVE_DB}-wal" "${ACTIVE_DB}-shm" "$ACTIVE_LOG"
+  if [[ -n "$PUB_BASE" ]]; then
+    rm -rf -- "$PUB_BASE"
+  fi
+  if [[ -n "$ACTIVE_DB" ]]; then
+    rm -f -- "$ACTIVE_DB" "${ACTIVE_DB}-wal" "${ACTIVE_DB}-shm"
+  fi
+  if [[ -n "$ACTIVE_LOG" ]]; then
+    rm -f -- "$ACTIVE_LOG"
+  fi
 }
 trap cleanup EXIT INT TERM
 
@@ -91,7 +98,10 @@ run_cold_start() {
 
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  rm -f "$db" "${db}-wal" "${db}-shm" "$applog"
+  rm -f -- "$db" "${db}-wal" "${db}-shm" "$applog"
+  ACTIVE_PID=""
+  ACTIVE_DB=""
+  ACTIVE_LOG=""
 
   if [[ "$zones" != "3" || "$batches" != "12" || "$readings" != "36" ]]; then
     echo "[FAIL] ${label} run #${run_idx} deterministic seed mismatch: zones=$zones batches=$batches readings=$readings"
@@ -120,3 +130,6 @@ for i in 1 2 3; do
 done
 
 echo "=== SUMMARY: 9/9 cold-starts PASSED (3/3 workspace + 3/3 reference_solution + 3/3 reference_solution_alt, exit_code=0) ==="
+}
+
+main 2>&1 | tee "$LOG_OUT"

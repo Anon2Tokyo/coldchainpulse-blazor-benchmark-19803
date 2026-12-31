@@ -178,7 +178,7 @@ button:hover { opacity: 0.92; }
 .alert-success { background: rgba(34, 197, 94, 0.18); border: 1px solid var(--ok); color: #bbf7d0; }
 
 @media (max-width: 768px) {
-    .shell {
+    .app-shell {
         flex-direction: column;
     }
     .sidebar {
@@ -192,13 +192,13 @@ button:hover { opacity: 0.92; }
         max-width: 100vw;
         overflow-x: auto;
     }
-    .panel {
+    .card {
         overflow-x: auto;
     }
     .kpi-grid {
         grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     }
-    .grid-2 {
+    .form-grid {
         grid-template-columns: 1fr;
     }
 }

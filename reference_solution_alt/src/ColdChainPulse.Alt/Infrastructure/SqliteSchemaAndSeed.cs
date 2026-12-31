@@ -134,6 +134,10 @@ public static class SqliteSchemaAndSeed
             Summary TEXT NOT NULL,
             CreatedAtUtc TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS IX_TemperatureReadings_BatchId_RecordedAtUtc ON TemperatureReadings(BatchId, RecordedAtUtc);
+        CREATE INDEX IF NOT EXISTS IX_AlertRecords_ZoneId_IsActive_Severity ON AlertRecords(ZoneId, IsActive, Severity);
+        CREATE INDEX IF NOT EXISTS IX_BatchTransferRecords_BatchId_TransferredAtUtc ON BatchTransferRecords(BatchId, TransferredAtUtc);
+        CREATE INDEX IF NOT EXISTS IX_AuditLogs_CreatedAtUtc ON AuditLogs(CreatedAtUtc);
         """;
 
         await using (var cmd = conn.CreateCommand())

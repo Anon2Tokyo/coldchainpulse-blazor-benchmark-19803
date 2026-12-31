@@ -65,7 +65,19 @@ else
                         <td>
                             @if (z.SilenceStartUtc.HasValue && z.SilenceEndUtc.HasValue)
                             {
-                                <span class="badge badge-warn">Silenced</span>
+                                var nowUtc = DateTime.UtcNow;
+                                if (nowUtc >= z.SilenceStartUtc.Value && nowUtc <= z.SilenceEndUtc.Value)
+                                {
+                                    <span class="badge badge-warn">Silenced</span>
+                                }
+                                else if (nowUtc < z.SilenceStartUtc.Value)
+                                {
+                                    <span class="badge badge-muted">Scheduled</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-muted">Expired</span>
+                                }
                             }
                             else
                             {
@@ -118,14 +130,41 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender || _disposed) return;
 
-        _hubConnection = new HubConnectionBuilder()
+        var conn = new HubConnectionBuilder()
             .WithUrl(Nav.ToAbsoluteUri("/hubs/coldchain"))
             .WithAutomaticReconnect()
             .Build();
+        _hubConnection = conn;
 
-        _hubSubscription = _hubConnection.On<ColdChainEventDto>("ColdChainEvent", async evt =>
+        conn.Reconnecting += _ =>
+        {
+            _hubConnected = false;
+            return SafeStateHasChangedAsync();
+        };
+        conn.Reconnected += async _ =>
+        {
+            if (_disposed) return;
+            _hubConnected = true;
+            try
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (_disposed) return;
+                    _summary = await OpsSvc.GetDashboardSummaryAsync();
+                    if (!_disposed) StateHasChanged();
+                });
+            }
+            catch { }
+        };
+        conn.Closed += _ =>
+        {
+            _hubConnected = false;
+            return SafeStateHasChangedAsync();
+        };
+
+        _hubSubscription = conn.On<ColdChainEventDto>("ColdChainEvent", async evt =>
         {
             if (_disposed) return;
             try
@@ -136,32 +175,40 @@ else
                     _liveEvents.Insert(0, evt);
                     if (_liveEvents.Count > 50) _liveEvents.RemoveAt(_liveEvents.Count - 1);
                     _summary = await OpsSvc.GetDashboardSummaryAsync();
-                    StateHasChanged();
+                    if (!_disposed) StateHasChanged();
                 });
             }
-            catch (ObjectDisposedException) { }
-            catch (InvalidOperationException) { }
+            catch { }
         });
 
         try
         {
-            await _hubConnection.StartAsync();
-            if (_disposed) return;
-            _hubConnected = true;
-            if (!_disposed)
+            await conn.StartAsync();
+            if (_disposed)
             {
-                try
-                {
-                    await InvokeAsync(StateHasChanged);
-                }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
+                try { await conn.DisposeAsync(); } catch { }
+                return;
             }
+            _hubConnected = true;
+            await SafeStateHasChangedAsync();
         }
         catch
         {
             _hubConnected = false;
         }
+    }
+
+    private async Task SafeStateHasChangedAsync()
+    {
+        if (_disposed) return;
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (!_disposed) StateHasChanged();
+            });
+        }
+        catch { }
     }
 
     public async ValueTask DisposeAsync()

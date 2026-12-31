@@ -311,12 +311,17 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.Equal("FreezeRequested", reqB.GetProperty("status").GetString());
         Assert.Equal(2, reqB.GetProperty("rowVersion").GetInt32());
 
-        // Same-operator self-approval MUST fail with 409 Conflict (SoD)
+        // Same-operator self-approval AND self-rejection MUST fail with 409 Conflict (SoD)
         var (sodS, _) = await PostJsonAsync($"/api/batches/{batchId}/freeze-review", new
         {
             reviewerId = "OP-ALICE", approve = true, notes = "Self approve", expectedRowVersion = 2
         });
         Assert.Equal(HttpStatusCode.Conflict, sodS);
+        var (sodRejS, _) = await PostJsonAsync($"/api/batches/{batchId}/freeze-review", new
+        {
+            reviewerId = " op-alice ", approve = false, notes = "Self reject", expectedRowVersion = 2
+        });
+        Assert.Equal(HttpStatusCode.Conflict, sodRejS);
 
         // Stale RowVersion MUST fail with 409 Conflict
         var (staleS, _) = await PostJsonAsync($"/api/batches/{batchId}/freeze-review", new
@@ -466,6 +471,15 @@ public sealed class BlackBoxVerificationTests : IDisposable
             expectedRowVersion = 1
         });
         Assert.Equal(HttpStatusCode.OK, stTrS);
+
+        // Active alert created in Zone 3 MUST be atomically reassigned to destination Zone 2
+        int warn3ReadingId = w3b.GetProperty("id").GetInt32();
+        var movedAlertsZ2 = await GetJsonAsync("/api/alerts?zoneId=2&activeOnly=true");
+        Assert.Contains(movedAlertsZ2.EnumerateArray(), a =>
+            a.GetProperty("readingId").GetInt32() == warn3ReadingId && a.GetProperty("zoneId").GetInt32() == 2);
+        var movedAlertsZ3 = await GetJsonAsync("/api/alerts?zoneId=3&activeOnly=true");
+        Assert.DoesNotContain(movedAlertsZ3.EnumerateArray(), a =>
+            a.GetProperty("readingId").GetInt32() == warn3ReadingId);
 
         var (w2s, w2b) = await PostJsonAsync($"/api/batches/{streakBatchId}/readings", new
         {
@@ -709,7 +723,8 @@ public sealed class BlackBoxVerificationTests : IDisposable
             manufacturer = "QA",
             zoneId = 1,
             vialCount = 999999,
-            expiryDateUtc = DateTime.UtcNow.AddDays(120)
+            expiryDateUtc = DateTime.UtcNow.AddDays(120),
+            operatorId = "op-cap"
         });
         Assert.Equal(HttpStatusCode.Conflict, capStatus);
 
@@ -919,7 +934,7 @@ public sealed class BlackBoxVerificationTests : IDisposable
             Assert.Equal(HttpStatusCode.BadRequest, badJsonResp.StatusCode);
         }
 
-        // Overlong Idempotency-Key (200 chars) MUST return 400 BadRequest
+        // Overlong Idempotency-Key (200 chars), missing Idempotency-Key, and duplicate wire Idempotency-Key headers MUST return 400 BadRequest
         using (var longKeyReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv")
         {
             Content = new StringContent(csvLf, System.Text.Encoding.UTF8, "text/csv")
@@ -928,6 +943,37 @@ public sealed class BlackBoxVerificationTests : IDisposable
             longKeyReq.Headers.TryAddWithoutValidation("Idempotency-Key", new string('k', 200));
             var longKeyResp = await _http.SendAsync(longKeyReq);
             Assert.Equal(HttpStatusCode.BadRequest, longKeyResp.StatusCode);
+        }
+        using (var missingKeyReq = new HttpRequestMessage(HttpMethod.Post, "/api/imports/readings-csv")
+        {
+            Content = new StringContent(csvLf, System.Text.Encoding.UTF8, "text/csv")
+        })
+        {
+            var missingKeyResp = await _http.SendAsync(missingKeyReq);
+            Assert.Equal(HttpStatusCode.BadRequest, missingKeyResp.StatusCode);
+        }
+        {
+            var uri = new Uri(_baseUrl);
+            using var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync(uri.Host, uri.Port);
+            await using var stream = tcp.GetStream();
+            var rawBody = Encoding.UTF8.GetBytes(csvLf);
+            var rawHttp =
+                $"POST /api/imports/readings-csv HTTP/1.1\r\n" +
+                $"Host: {uri.Host}:{uri.Port}\r\n" +
+                $"Content-Type: text/csv\r\n" +
+                $"Idempotency-Key: idem-dup-a\r\n" +
+                $"Idempotency-Key: idem-dup-b\r\n" +
+                $"Content-Length: {rawBody.Length}\r\n" +
+                $"Connection: close\r\n\r\n";
+            var hdrBytes = Encoding.ASCII.GetBytes(rawHttp);
+            await stream.WriteAsync(hdrBytes);
+            await stream.WriteAsync(rawBody);
+            await stream.FlushAsync();
+            using var reader = new StreamReader(stream, Encoding.ASCII);
+            var statusLine = await reader.ReadLineAsync();
+            Assert.NotNull(statusLine);
+            Assert.Contains(" 400 ", statusLine!, StringComparison.Ordinal);
         }
 
         // Leading blank lines MUST preserve physical 1-based CSV rowNumber (header on line 3, BADROW on line 4)
@@ -1022,8 +1068,8 @@ public sealed class BlackBoxVerificationTests : IDisposable
             new Dictionary<string, string> { ["Idempotency-Key"] = key });
 
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        bool sawTransfer = false, sawCsv = false, sawZoneEvent = false, sawDestZoneEvent = false;
-        while (DateTime.UtcNow < deadline && !(sawTransfer && sawCsv && sawZoneEvent && sawDestZoneEvent))
+        bool sawTransfer = false, sawCsv = false, sawZoneEvent = false, sawOriginTransferZoneEvent = false, sawDestZoneEvent = false;
+        while (DateTime.UtcNow < deadline && !(sawTransfer && sawCsv && sawZoneEvent && sawOriginTransferZoneEvent && sawDestZoneEvent))
         {
             foreach (var ev in globalEvents)
             {
@@ -1033,10 +1079,16 @@ public sealed class BlackBoxVerificationTests : IDisposable
             }
             foreach (var zev in zoneEvents)
             {
+                var et = zev.TryGetProperty("eventType", out var p) ? p.GetString() : "";
                 if (zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3
                     && zev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == batchId)
                 {
                     sawZoneEvent = true;
+                }
+                if (et == "BatchTransferred"
+                    && zev.TryGetProperty("batchId", out var tbp) && tbp.ValueKind == JsonValueKind.Number && tbp.GetInt32() == batchId)
+                {
+                    sawOriginTransferZoneEvent = true;
                 }
             }
             foreach (var dzev in destZoneEvents)
@@ -1049,16 +1101,17 @@ public sealed class BlackBoxVerificationTests : IDisposable
                     sawDestZoneEvent = true;
                 }
             }
-            if (!(sawTransfer && sawCsv && sawZoneEvent && sawDestZoneEvent)) await Task.Delay(100);
+            if (!(sawTransfer && sawCsv && sawZoneEvent && sawOriginTransferZoneEvent && sawDestZoneEvent)) await Task.Delay(100);
         }
 
         Assert.True(sawTransfer, "Did not receive BatchTransferred ColdChainEvent.");
         Assert.True(sawCsv, "Did not receive CsvImportCompleted ColdChainEvent.");
         Assert.True(sawZoneEvent, "Did not receive ZoneEvent for joined Zone 3.");
+        Assert.True(sawOriginTransferZoneEvent, "Did not receive BatchTransferred ZoneEvent for origin Zone 3.");
         Assert.True(sawDestZoneEvent, "Did not receive BatchTransferred ZoneEvent for destination Zone 2.");
-        // Group isolation: hubOther (joined only to Zone 1) must NOT receive Zone 3's ZoneEvent
+        // Group isolation: hubOther (joined only to Zone 1) must NOT receive Zone 3's reading or Zone 3->2 transfer ZoneEvent
         Assert.DoesNotContain(otherZoneEvents, zev =>
-            zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3);
+            zev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == batchId);
 
         // LeaveZone(3): subsequent Zone 3 write must arrive on ColdChainEvent (causal barrier) but NOT on ZoneEvent
         await hub.InvokeAsync("LeaveZone", 3);
