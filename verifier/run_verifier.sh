@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH="$HOME/.dotnet:$PATH"
-export DOTNET_ROOT="$HOME/.dotnet"
+if [[ -d "$HOME/.dotnet" ]]; then
+  export PATH="$HOME/.dotnet:$PATH"
+  export DOTNET_ROOT="$HOME/.dotnet"
+fi
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -116,10 +118,9 @@ PYEOF
 
 echo "[Verifier] Target is healthy. Running xUnit black-box suite..."
 set +e
-dotnet build "$SCRIPT_DIR/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj" --configuration Release --nologo -v quiet
 VERIFY_BASE_URL="http://127.0.0.1:${PORT}" dotnet test \
   "$SCRIPT_DIR/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj" \
-  --configuration Release --no-build --nologo \
+  --configuration Release --nologo \
   --logger "console;verbosity=normal" \
   --logger "junit;LogFilePath=${JUNIT_XML}"
 XUNIT_RC=$?
@@ -135,6 +136,9 @@ if [[ "$SKIP_PLAYWRIGHT" != "1" ]]; then
 fi
 
 PERSIST_RC=0
+if [[ "$SKIP_PERSISTENCE" != "1" && "$XUNIT_RC" -ne 0 ]]; then
+  PERSIST_RC=-1
+fi
 if [[ "$SKIP_PERSISTENCE" != "1" && "$XUNIT_RC" -eq 0 ]]; then
   echo "[Verifier] Running SQLite restart-durability persistence check..."
   VERIFY_BASE_URL="http://127.0.0.1:${PORT}" PERSISTENCE_STATE_FILE="$PERSIST_STATE" \

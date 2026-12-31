@@ -1,10 +1,10 @@
 {
   "target": "workspace",
-  "timestamp_utc": "2026-12-31T02:49:44.867576+00:00",
+  "timestamp_utc": "2026-12-31T03:15:11.357248+00:00",
   "exit_code": 1,
   "xunit_exit_code": 1,
   "playwright_exit_code": 1,
-  "persistence_exit_code": 0,
+  "persistence_exit_code": -1,
   "xunit": {
     "total": 16,
     "passed": 3,

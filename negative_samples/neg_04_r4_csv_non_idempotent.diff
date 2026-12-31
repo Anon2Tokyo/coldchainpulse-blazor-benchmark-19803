@@ -1,11 +1,11 @@
---- a/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs	2026-12-31 02:35:33.078356140 +0000
-+++ b/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs	2026-12-31 02:35:33.078356140 +0000
-@@ -842,7 +842,7 @@
+--- a/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs
++++ b/src/ColdChainPulse.Web/Services/ColdChainOperationsService.cs
+@@ -840,7 +840,7 @@
          {
              await using var tx = await _db.Database.BeginTransactionAsync(ct);
  
 -            var existing = await _db.ImportJobs.FirstOrDefaultAsync(j => j.IdempotencyKey == key, ct);
-+            ImportJob? existing = null; // MUTATION: Idempotency check bypassed
++            ImportJob? existing = null; // MUTATION: Idempotency check disabled
              if (existing is not null)
              {
                  if (!string.Equals(existing.ContentHash, hash, StringComparison.OrdinalIgnoreCase))

@@ -234,44 +234,48 @@ public sealed class BlackBoxVerificationTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, okS);
         Assert.Equal("Defrost maintenance", zoneDto.GetProperty("silenceReason").GetString());
 
-        int batchId = await CreateFreshBatchAsync(2, 100);
-
-        // Warning inside silence window (-13.0 C) -> SuppressedBySilence=true, IsActive=false
-        var (ws, wr) = await PostJsonAsync($"/api/batches/{batchId}/readings", new
+        try
         {
-            sensorId = 3, temperatureC = -13.0, humidityPct = 40.0, inspector = "op-maint",
-            notes = "Defrost warm blip", recordedAtUtc = winStart.AddHours(1)
-        });
-        Assert.Equal(HttpStatusCode.Created, ws);
-        Assert.Equal("Warning", wr.GetProperty("severity").GetString());
-        int warnReadingId = wr.GetProperty("id").GetInt32();
+            int batchId = await CreateFreshBatchAsync(2, 100);
 
-        // Direct Critical inside silence window (-5.0 C) -> MUST bypass silence window!
-        var (cs, cr) = await PostJsonAsync($"/api/batches/{batchId}/readings", new
+            // Warning inside silence window (-13.0 C) -> SuppressedBySilence=true, IsActive=false
+            var (ws, wr) = await PostJsonAsync($"/api/batches/{batchId}/readings", new
+            {
+                sensorId = 3, temperatureC = -13.0, humidityPct = 40.0, inspector = "op-maint",
+                notes = "Defrost warm blip", recordedAtUtc = winStart.AddHours(1)
+            });
+            Assert.Equal(HttpStatusCode.Created, ws);
+            Assert.Equal("Warning", wr.GetProperty("severity").GetString());
+            int warnReadingId = wr.GetProperty("id").GetInt32();
+
+            // Direct Critical inside silence window (-5.0 C) -> MUST bypass silence window!
+            var (cs, cr) = await PostJsonAsync($"/api/batches/{batchId}/readings", new
+            {
+                sensorId = 3, temperatureC = -5.0, humidityPct = 40.0, inspector = "op-maint",
+                notes = "Compressor failure during defrost", recordedAtUtc = winStart.AddHours(2)
+            });
+            Assert.Equal(HttpStatusCode.Created, cs);
+            Assert.Equal("Critical", cr.GetProperty("severity").GetString());
+            int critReadingId = cr.GetProperty("id").GetInt32();
+
+            var alerts = await GetJsonAsync("/api/alerts?zoneId=2&includeSuppressed=true");
+            var warnAlert = alerts.EnumerateArray().First(a => a.GetProperty("readingId").GetInt32() == warnReadingId);
+            Assert.True(warnAlert.GetProperty("suppressedBySilence").GetBoolean());
+            Assert.False(warnAlert.GetProperty("isActive").GetBoolean());
+
+            var critAlert = alerts.EnumerateArray().First(a => a.GetProperty("readingId").GetInt32() == critReadingId);
+            Assert.False(critAlert.GetProperty("suppressedBySilence").GetBoolean());
+            Assert.True(critAlert.GetProperty("silenceBypassed").GetBoolean());
+            Assert.True(critAlert.GetProperty("isActive").GetBoolean());
+        }
+        finally
         {
-            sensorId = 3, temperatureC = -5.0, humidityPct = 40.0, inspector = "op-maint",
-            notes = "Compressor failure during defrost", recordedAtUtc = winStart.AddHours(2)
-        });
-        Assert.Equal(HttpStatusCode.Created, cs);
-        Assert.Equal("Critical", cr.GetProperty("severity").GetString());
-        int critReadingId = cr.GetProperty("id").GetInt32();
-
-        var alerts = await GetJsonAsync("/api/alerts?zoneId=2&includeSuppressed=true");
-        var warnAlert = alerts.EnumerateArray().First(a => a.GetProperty("readingId").GetInt32() == warnReadingId);
-        Assert.True(warnAlert.GetProperty("suppressedBySilence").GetBoolean());
-        Assert.False(warnAlert.GetProperty("isActive").GetBoolean());
-
-        var critAlert = alerts.EnumerateArray().First(a => a.GetProperty("readingId").GetInt32() == critReadingId);
-        Assert.False(critAlert.GetProperty("suppressedBySilence").GetBoolean());
-        Assert.True(critAlert.GetProperty("silenceBypassed").GetBoolean());
-        Assert.True(critAlert.GetProperty("isActive").GetBoolean());
-
-        // Clear silence window
-        var (clrS, _) = await PutJsonAsync("/api/zones/2/silence-window", new
-        {
-            silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = "op-maint"
-        });
-        Assert.Equal(HttpStatusCode.OK, clrS);
+            var (clrS, _) = await PutJsonAsync("/api/zones/2/silence-window", new
+            {
+                silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = "op-maint"
+            });
+            Assert.Equal(HttpStatusCode.OK, clrS);
+        }
     }
 
     [Fact]
@@ -473,6 +477,16 @@ public sealed class BlackBoxVerificationTests : IDisposable
         var detail = await GetJsonAsync($"/api/batches/{bigBatchId}");
         Assert.Equal(3, detail.GetProperty("zoneId").GetInt32());
         Assert.Equal(1, detail.GetProperty("rowVersion").GetInt32());
+
+        // Concurrent transfer race on same active batch (expectedRowVersion=1): exactly 1 wins (200), 1 fails (409)
+        int raceBatchId = await CreateFreshBatchAsync(3, 50);
+        var trTask1 = PostJsonAsync($"/api/batches/{raceBatchId}/transfer", new { targetZoneId = 2, operatorId = "op-r1", reason = "Race 1", expectedRowVersion = 1 });
+        var trTask2 = PostJsonAsync($"/api/batches/{raceBatchId}/transfer", new { targetZoneId = 1, operatorId = "op-r2", reason = "Race 2", expectedRowVersion = 1 });
+        var trResults = await Task.WhenAll(trTask1, trTask2);
+        Assert.Equal(1, trResults.Count(r => r.Status == HttpStatusCode.OK));
+        Assert.Equal(1, trResults.Count(r => r.Status == HttpStatusCode.Conflict));
+        var raceTransfers = await GetJsonAsync($"/api/batches/{raceBatchId}/transfers");
+        Assert.Single(raceTransfers.EnumerateArray());
     }
 
     [Fact]
@@ -538,25 +552,30 @@ public sealed class BlackBoxVerificationTests : IDisposable
         var (sws, _) = await PutJsonAsync("/api/zones/1/silence-window", new { silenceStartUtc = sStart, silenceEndUtc = sEnd, reason = "LN2 refill", operatorId = "op-m" });
         Assert.Equal(HttpStatusCode.OK, sws);
 
-        var key = $"idem-coupled-{UniqueSuffix()}";
-        var csv = string.Join("\n", new[]
+        try
         {
-            "batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector",
-            $"{frozenCode},SEN-UL-01,-58.0,35.0,{sStart.AddHours(1):O},op-csv",
-            $"VAC-2026-001,SEN-UL-02,-50.0,35.0,{sStart.AddHours(2):O},op-csv"
-        });
+            var key = $"idem-coupled-{UniqueSuffix()}";
+            var csv = string.Join("\n", new[]
+            {
+                "batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector",
+                $"{frozenCode},SEN-UL-01,-58.0,35.0,{sStart.AddHours(1):O},op-csv",
+                $"VAC-2026-001,SEN-UL-02,-50.0,35.0,{sStart.AddHours(2):O},op-csv"
+            });
 
-        var (impS, impR) = await PostJsonAsync("/api/imports/readings-csv", new { csvContent = csv, operatorId = "op-csv" },
-            new Dictionary<string, string> { ["Idempotency-Key"] = key });
-        Assert.Equal(HttpStatusCode.Created, impS);
-        Assert.Equal(2, impR.GetProperty("importedRows").GetInt32());
-        Assert.Equal(2, impR.GetProperty("alertsGenerated").GetInt32());
-        Assert.Equal(1, impR.GetProperty("suppressedAlerts").GetInt32());
+            var (impS, impR) = await PostJsonAsync("/api/imports/readings-csv", new { csvContent = csv, operatorId = "op-csv" },
+                new Dictionary<string, string> { ["Idempotency-Key"] = key });
+            Assert.Equal(HttpStatusCode.Created, impS);
+            Assert.Equal(2, impR.GetProperty("importedRows").GetInt32());
+            Assert.Equal(2, impR.GetProperty("alertsGenerated").GetInt32());
+            Assert.Equal(1, impR.GetProperty("suppressedAlerts").GetInt32());
 
-        var afterFrozen = await GetJsonAsync($"/api/batches/{frozenBatchId}");
-        Assert.True(afterFrozen.GetProperty("readings")[0].GetProperty("recordedWhileFrozen").GetBoolean());
-
-        await PutJsonAsync("/api/zones/1/silence-window", new { silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = "op-m" });
+            var afterFrozen = await GetJsonAsync($"/api/batches/{frozenBatchId}");
+            Assert.True(afterFrozen.GetProperty("readings")[0].GetProperty("recordedWhileFrozen").GetBoolean());
+        }
+        finally
+        {
+            await PutJsonAsync("/api/zones/1/silence-window", new { silenceStartUtc = (DateTime?)null, silenceEndUtc = (DateTime?)null, reason = (string?)null, operatorId = "op-m" });
+        }
     }
 
     [Fact]
@@ -784,7 +803,14 @@ public sealed class BlackBoxVerificationTests : IDisposable
                 if (et == "BatchTransferred" && ev.TryGetProperty("batchId", out var b) && b.GetInt32() == batchId) sawTransfer = true;
                 if (et == "CsvImportCompleted") sawCsv = true;
             }
-            if (!zoneEvents.IsEmpty) sawZoneEvent = true;
+            foreach (var zev in zoneEvents)
+            {
+                if (zev.TryGetProperty("zoneId", out var zp) && zp.ValueKind == JsonValueKind.Number && zp.GetInt32() == 3
+                    && zev.TryGetProperty("batchId", out var bp) && bp.ValueKind == JsonValueKind.Number && bp.GetInt32() == batchId)
+                {
+                    sawZoneEvent = true;
+                }
+            }
             if (!(sawTransfer && sawCsv && sawZoneEvent)) await Task.Delay(100);
         }
 

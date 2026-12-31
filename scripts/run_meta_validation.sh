@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH="$HOME/.dotnet:$PATH"
-export DOTNET_ROOT="$HOME/.dotnet"
+if [[ -d "$HOME/.dotnet" ]]; then
+  export PATH="$HOME/.dotnet:$PATH"
+  export DOTNET_ROOT="$HOME/.dotnet"
+fi
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,8 +47,8 @@ trap 'rm -rf "$NEG_RESULTS_DIR"' EXIT
 
 NEG_DIFFS=(
   "negative_samples/neg_01_r1_silence_bypass_bug.diff"
-  "negative_samples/neg_02_r2_sod_and_optimistic_lock_bypass.diff"
-  "negative_samples/neg_03_r3_frozen_transfer_and_non_atomic.diff"
+  "negative_samples/neg_02_r2_sod_bypass.diff"
+  "negative_samples/neg_03_r3_frozen_transfer_guard_bypass.diff"
   "negative_samples/neg_04_r4_csv_non_idempotent.diff"
   "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff"
 )

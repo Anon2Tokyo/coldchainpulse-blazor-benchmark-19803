@@ -32,7 +32,18 @@ def http_json(method: str, path: str, payload=None, headers=None):
 
 
 def phase_write():
-    # 1. Create a marker batch
+    # 1. R1: Configure a silence window on Zone 2
+    code, zone = http_json("PUT", "/api/zones/2/silence-window", {
+        "silenceStartUtc": "2027-03-01T00:00:00Z",
+        "silenceEndUtc": "2027-03-01T06:00:00Z",
+        "reason": "Persist-Probe",
+        "operatorId": "persist-op-1",
+    })
+    assert code == 200 and zone.get("silenceReason") == "Persist-Probe", (
+        f"Expected 200 setting Zone 2 silence window, got {code}: {zone}"
+    )
+
+    # 2. R2: Create a marker batch and transition to FreezeRequested (RowVersion 1 -> 2)
     code, batch = http_json("POST", "/api/batches", {
         "batchCode": "VAC-PERSIST-999",
         "vaccineName": "PersistenceCheckVax",
@@ -44,7 +55,6 @@ def phase_write():
     assert code == 201, f"Expected 201 creating persistence batch, got {code}: {batch}"
     batch_id = batch["id"]
 
-    # 2. Transition batch to FreezeRequested (RowVersion 1 -> 2)
     code, detail = http_json("POST", f"/api/batches/{batch_id}/freeze-request", {
         "requestedBy": "persist-op-1",
         "reason": "Restart durability probe",
@@ -54,7 +64,29 @@ def phase_write():
         f"Expected FreezeRequested v2, got {code}: {detail}"
     )
 
-    # 3. Import a CSV row with deterministic Idempotency-Key
+    # 3. R3: Create a second batch and transfer Zone 3 -> Zone 2
+    code, tr_batch = http_json("POST", "/api/batches", {
+        "batchCode": "VAC-PERSIST-TR-998",
+        "vaccineName": "PersistenceTransferVax",
+        "manufacturer": "ColdChainQA",
+        "zoneId": 3,
+        "vialCount": 100,
+        "expiryDateUtc": "2027-10-01T00:00:00Z",
+    })
+    assert code == 201, f"Expected 201 creating transfer persistence batch, got {code}: {tr_batch}"
+    tr_batch_id = tr_batch["id"]
+
+    code, tr_res = http_json("POST", f"/api/batches/{tr_batch_id}/transfer", {
+        "targetZoneId": 2,
+        "operatorId": "persist-op-2",
+        "reason": "Restart transfer durability probe",
+        "expectedRowVersion": 1,
+    })
+    assert code == 200 and tr_res["toZoneCode"] == "Z-FROZEN", (
+        f"Expected 200 transferring batch to Z-FROZEN, got {code}: {tr_res}"
+    )
+
+    # 4. R4: Import a CSV row with deterministic Idempotency-Key
     csv_body = (
         "batch_code,sensor_code,temperature_c,humidity_pct,recorded_at_utc,inspector\n"
         "VAC-PERSIST-999,SEN-CH-01,5.2,44.0,2026-12-29T10:00:00Z,persist-op-1\n"
@@ -73,28 +105,58 @@ def phase_write():
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump({
             "batchId": batch_id,
+            "trBatchId": tr_batch_id,
             "idemKey": idem_key,
             "csvBody": csv_body,
             "contentHash": imp["contentHash"],
         }, f)
-    print(f"[Persistence] WRITE phase OK (batchId={batch_id}, status=FreezeRequested, v=2, idemKey={idem_key})")
+    print(f"[Persistence] WRITE phase OK (R1 silence + R2 batchId={batch_id} v2 + R3 trBatchId={tr_batch_id} + R4 idemKey={idem_key})")
 
 
 def phase_verify():
     with open(STATE_FILE, "r", encoding="utf-8") as f:
         st = json.load(f)
     batch_id = st["batchId"]
+    tr_batch_id = st["trBatchId"]
     idem_key = st["idemKey"]
     csv_body = st["csvBody"]
 
-    # 1. Batch and FreezeRequested state survived restart
+    # 1. R1 silence window survived restart
+    code, zone = http_json("GET", "/api/zones/2")
+    assert code == 200 and zone.get("silenceReason") == "Persist-Probe", (
+        f"Zone 2 silence window lost after restart: {code} {zone}"
+    )
+    # Clean up silence window
+    http_json("PUT", "/api/zones/2/silence-window", {
+        "silenceStartUtc": None, "silenceEndUtc": None, "reason": None, "operatorId": "persist-op-1"
+    })
+
+    # 2. R2 FreezeRequested state + FreezeRequestedBy SoD survived restart
     code, detail = http_json("GET", f"/api/batches/{batch_id}")
     assert code == 200, f"Batch {batch_id} lost after process restart (status={code})!"
     assert detail["batchCode"] == "VAC-PERSIST-999", f"Unexpected batchCode: {detail}"
     assert detail["status"] == "FreezeRequested", f"Batch status lost after restart: {detail['status']}"
     assert detail["rowVersion"] == 2, f"RowVersion lost after restart: {detail['rowVersion']}"
 
-    # 2. Idempotency-Key survived restart (replaying same CSV returns 200 idempotentReplay=true)
+    code, sod_err = http_json("POST", f"/api/batches/{batch_id}/freeze-review", {
+        "reviewerId": "persist-op-1",
+        "approve": True,
+        "notes": "Post-restart self-approval must fail SoD",
+        "expectedRowVersion": 2,
+    })
+    assert code == 409, f"SoD FreezeRequestedBy lost after restart! Expected 409, got {code}: {sod_err}"
+
+    # 3. R3 transfer state & history survived restart
+    code, tr_detail = http_json("GET", f"/api/batches/{tr_batch_id}")
+    assert code == 200 and tr_detail["zoneId"] == 2 and tr_detail["rowVersion"] == 2, (
+        f"Transferred batch state lost after restart: {code} {tr_detail}"
+    )
+    code, transfers = http_json("GET", f"/api/batches/{tr_batch_id}/transfers")
+    assert code == 200 and len(transfers) >= 1 and transfers[0]["toZoneCode"] == "Z-FROZEN", (
+        f"Transfer audit trail lost after restart: {code} {transfers}"
+    )
+
+    # 4. R4 Idempotency-Key survived restart
     code, replay = http_json(
         "POST",
         "/api/imports/readings-csv",
@@ -105,7 +167,7 @@ def phase_verify():
     assert replay["idempotentReplay"] is True and replay["contentHash"] == st["contentHash"], (
         f"Unexpected replay payload after restart: {replay}"
     )
-    print(f"[Persistence] VERIFY phase OK (batchId={batch_id} FreezeRequested v2 + Idempotency-Key replay persisted across restart)")
+    print(f"[Persistence] VERIFY phase OK (R1 silence + R2 SoD + R3 transfer + R4 Idempotency-Key persisted across restart)")
 
 
 def main():

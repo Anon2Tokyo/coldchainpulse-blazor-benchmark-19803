@@ -2,9 +2,9 @@
   "task_id": 19803,
   "project": "ColdChainPulse",
   "stack": ".NET 8 + Blazor Server + EF Core + SQLite + SignalR",
-  "generated_at_utc": "2026-12-31T02:51:02.559062+00:00",
+  "generated_at_utc": "2026-12-31T03:16:25.478304+00:00",
   "file_count": 100,
-  "repository_fingerprint_sha256": "d430e4d987e5af7d594b5cdb8771eb2d594da6a97af41570d3d07e8ecf3d9500",
+  "repository_fingerprint_sha256": "97ffeb00cad806a3ceae619f1d0dd2fce7ec10a72c1d01b44f8cead7a7576cd6",
   "files": [
     {
       "path": ".dockerignore",
@@ -48,37 +48,37 @@
     },
     {
       "path": "evidence/alt_solution_pass_report.json",
-      "sha256": "b22725458e06a976181e6492200ca7df51391027ac0bd7674aa07a80316c6dac",
+      "sha256": "9dfb87d4f0fa1aceccfecd3a643c34730062170c26c61a8b58ee29fe1a75a455",
       "bytes": 3768
     },
     {
       "path": "evidence/baseline_fail_report.json",
-      "sha256": "572266d53207b88f69d48c3ccb189eb1a63e9836cdf95a411159dbd7b8275441",
-      "bytes": 3800
+      "sha256": "ac44b800ead42bf107ecf095f287514d8cda261f831372c56e9a0564dd919138",
+      "bytes": 3801
     },
     {
       "path": "evidence/meta_validation_report.json",
-      "sha256": "09b1f1db0496b2b065fc7026d14c1edb184aacbb4a7724ae1706ace5a9debbf8",
-      "bytes": 2269
+      "sha256": "a50fd0de05fed70c3b3a0ed2b36f35805d15b4c7812a65ae5856cd72e8b70358",
+      "bytes": 2247
     },
     {
       "path": "evidence/oracle_junit.xml",
-      "sha256": "3020ea0829070de92cd60307a0bab325a069fe4d4d9c4f590c4d1370fdd335ce",
+      "sha256": "13248dbf6d5698083b9ff46ee73cea24d14d27c2f03d1d2eebf08224bfce3c16",
       "bytes": 3365
     },
     {
       "path": "evidence/oracle_pass_report.json",
-      "sha256": "d7059a43245121a1818d9423ffd17898c031e575d58e5a4989a1c299eb055e13",
+      "sha256": "3304d06659825ab2593c8e5cbf67598360e547f84225ae0087110c48c08f4c63",
       "bytes": 3794
     },
     {
       "path": "evidence/playwright_report.json",
-      "sha256": "2d6910c70d052a6275538dae39059aa48f3ee9a8eb1e4a29ca1456b7b74d6cb8",
+      "sha256": "6dfc2bebb8356bb4c2c98cc12fc14f0233c9df10fe5861e55dc5024e47ce22fa",
       "bytes": 1491
     },
     {
       "path": "evidence/repro_startup_3x.log",
-      "sha256": "349182e283a295b71ae12670342ca1e35cbb932a4c555367a23d7970cf19d0af",
+      "sha256": "1b5a204e8919d1c311a9c6fd207413bb8d57f8fb037a974ecc71c6475965eaaf",
       "bytes": 1373
     },
     {
@@ -87,19 +87,19 @@
       "bytes": 1216
     },
     {
-      "path": "negative_samples/neg_02_r2_sod_and_optimistic_lock_bypass.diff",
-      "sha256": "89bd43a3d52f1a79c963970e2d9bb8512aa388581e9e2dbe3559ee953cabe9ed",
-      "bytes": 757
+      "path": "negative_samples/neg_02_r2_sod_bypass.diff",
+      "sha256": "27a33ea25dab457601d269cbb8d409aabc1ffbaa250645e0da25fe592e661122",
+      "bytes": 685
     },
     {
-      "path": "negative_samples/neg_03_r3_frozen_transfer_and_non_atomic.diff",
-      "sha256": "d8e288e1712321e677a7e555e3769a3a87934930fc82a12806723941e59903aa",
-      "bytes": 858
+      "path": "negative_samples/neg_03_r3_frozen_transfer_guard_bypass.diff",
+      "sha256": "7159f0f3118bd20427c52cc378d615bf9f155644ebd3873d7e5c575dd8dbf811",
+      "bytes": 786
     },
     {
       "path": "negative_samples/neg_04_r4_csv_non_idempotent.diff",
-      "sha256": "65f2514a4228e89bb5b7752232c8b7ded981d3bf07e5683c0a3e2c28d3fbdf83",
-      "bytes": 661
+      "sha256": "3a73869bbab32b3c14a4a0cd514a96ac444724a0b06bf6b32c812cfde4f7dc43",
+      "bytes": 589
     },
     {
       "path": "negative_samples/neg_05_r5_signalr_no_broadcast_stub.diff",
@@ -353,23 +353,23 @@
     },
     {
       "path": "scripts/repro_cold_start_3x.sh",
-      "sha256": "7566d6800354b9c59e491dae657bbb2eb81ab520e95197de4674bf9622d63d3f",
-      "bytes": 3942
+      "sha256": "17da22ea1b56df084b96ed6dee2c1bb37f8b3f424ec0d56671a8b7ded7a75cc2",
+      "bytes": 3983
     },
     {
       "path": "scripts/run_meta_validation.sh",
-      "sha256": "b04c43dc2445ab390e223bdd1b2e15594e959afdc10053f8e6c27c73c01d8514",
-      "bytes": 5489
+      "sha256": "a31f1bf24fbec640df5f2c1225056844681834c7af893d744d8e2c3601be923d",
+      "bytes": 5508
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/BlackBoxVerificationTests.cs",
-      "sha256": "4102c55471624293d907b4d428072b2866613a56dec89169871d003c829b2f06",
-      "bytes": 39440
+      "sha256": "3ea24f7abfed2c1d4e0e9f80af49c56827f0f223fa1d5449fabf44ca12a29feb",
+      "bytes": 40966
     },
     {
       "path": "verifier/ColdChainPulse.Verifier.Tests/ColdChainPulse.Verifier.Tests.csproj",
-      "sha256": "c126b87dce774ddef871a38d2c7c2b0c22f284aad0607e511d66261568e5f6a2",
-      "bytes": 640
+      "sha256": "ebbe1c81d580f9defeaadec2dc6722116d9795450f0847b58e94759ef95f1dab",
+      "bytes": 710
     },
     {
       "path": "verifier/check_blackbox_purity.py",
@@ -378,8 +378,8 @@
     },
     {
       "path": "verifier/check_persistence.py",
-      "sha256": "18ce74c8cbfbe87d0f43a8104f583e7496ca7eee88238257fb40ab0604aa7918",
-      "bytes": 4923
+      "sha256": "212ff457b1066575c48c666b065a96a3a5cdf4c223524a32c54653323ac34041",
+      "bytes": 7635
     },
     {
       "path": "verifier/playwright_verify.py",
@@ -388,8 +388,8 @@
     },
     {
       "path": "verifier/run_verifier.sh",
-      "sha256": "b29ff329fda3c6d4bf203435986b747c525586b169eb24461a9161ee2f298ded",
-      "bytes": 7721
+      "sha256": "fd3f7ea6b94c8101cd130fba0754125af574bca62d6503a17897dcf1d8affed0",
+      "bytes": 7697
     },
     {
       "path": "workspace/ColdChainPulse.sln",

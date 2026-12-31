@@ -1,6 +1,6 @@
 {
   "target": "reference_solution",
-  "timestamp_utc": "2026-12-31T02:50:00.328782+00:00",
+  "timestamp_utc": "2026-12-31T03:15:25.869517+00:00",
   "exit_code": 0,
   "xunit_exit_code": 0,
   "playwright_exit_code": 0,
@@ -113,7 +113,7 @@
       {
         "name": "r4_ui_csv_idempotent_replay",
         "ok": true,
-        "detail": "key=pw-idem-1798685398564"
+        "detail": "key=pw-idem-1798686923888"
       },
       {
         "name": "offline_zero_external_requests",
