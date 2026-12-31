@@ -49,10 +49,21 @@ public sealed class SignalREventPumpService : BackgroundService
     {
         await foreach (var evt in _bus.Reader.ReadAllAsync(stoppingToken))
         {
-            await _hub.Clients.All.SendAsync("ColdChainEvent", evt, stoppingToken);
-            if (evt.ZoneId.HasValue)
+            try
             {
-                await _hub.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, stoppingToken);
+                await _hub.Clients.All.SendAsync("ColdChainEvent", evt, stoppingToken);
+                if (evt.ZoneId.HasValue)
+                {
+                    await _hub.Clients.Group($"zone-{evt.ZoneId.Value}").SendAsync("ZoneEvent", evt, stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception)
+            {
+                // Keep event pump alive if a transient client/hub send error occurs.
             }
         }
     }

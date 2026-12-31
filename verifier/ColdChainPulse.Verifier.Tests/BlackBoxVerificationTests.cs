@@ -465,18 +465,44 @@ public sealed class BlackBoxVerificationTests : IDisposable
         var (sStaleTr, _) = await PostJsonAsync($"/api/batches/{staleBatchId}/transfer", new { targetZoneId = 2, operatorId = "op-c", reason = "Stale version", expectedRowVersion = 999 });
         Assert.Equal(HttpStatusCode.Conflict, sStaleTr);
 
-        int bigVials = Math.Min(remainingZ3 - 50, remainingZ1 + 200);
-        Assert.True(bigVials > remainingZ1 && bigVials > 0, $"Cannot construct deterministic overflow batch: remainingZ1={remainingZ1}, remainingZ3={remainingZ3}");
-        int bigBatchId = await CreateFreshBatchAsync(3, bigVials);
+        // Integer overflow on capacity guard MUST be rejected (409), never wrap around 32-bit int
+        var (ovfCreateS, _) = await PostJsonAsync("/api/batches", new
+        {
+            batchCode = $"VAC-OVF-{UniqueSuffix()}",
+            vaccineName = "OverflowProbe",
+            manufacturer = "VerifyLab",
+            zoneId = 1,
+            vialCount = int.MaxValue,
+            expiryDateUtc = DateTime.UtcNow.AddDays(180).ToString("O"),
+            operatorId = "op-c"
+        });
+        Assert.Equal(HttpStatusCode.Conflict, ovfCreateS);
+
+        int bigBatchId;
+        int bigBatchVersion = 1;
+        if (remainingZ3 >= remainingZ1 + 50 && remainingZ1 >= 0)
+        {
+            int bigVials = remainingZ1 + 1;
+            bigBatchId = await CreateFreshBatchAsync(3, bigVials);
+        }
+        else
+        {
+            // Shared-DB re-run fallback: reuse an existing Active batch in Zone 3 exceeding remainingZ1
+            var z3Batches = await GetJsonAsync("/api/batches?zoneId=3&status=Active");
+            var candidate = z3Batches.EnumerateArray().FirstOrDefault(b => b.GetProperty("vialCount").GetInt32() > remainingZ1);
+            Assert.True(candidate.ValueKind != JsonValueKind.Undefined, $"Cannot find or create overflow batch: remainingZ1={remainingZ1}, remainingZ3={remainingZ3}");
+            bigBatchId = candidate.GetProperty("id").GetInt32();
+            bigBatchVersion = candidate.GetProperty("rowVersion").GetInt32();
+        }
         var (overS, _) = await PostJsonAsync($"/api/batches/{bigBatchId}/transfer", new
         {
-            targetZoneId = 1, operatorId = "op-c", reason = "Overflow test", expectedRowVersion = 1
+            targetZoneId = 1, operatorId = "op-c", reason = "Overflow test", expectedRowVersion = bigBatchVersion
         });
         Assert.Equal(HttpStatusCode.Conflict, overS);
 
         var detail = await GetJsonAsync($"/api/batches/{bigBatchId}");
         Assert.Equal(3, detail.GetProperty("zoneId").GetInt32());
-        Assert.Equal(1, detail.GetProperty("rowVersion").GetInt32());
+        Assert.Equal(bigBatchVersion, detail.GetProperty("rowVersion").GetInt32());
 
         // Concurrent transfer race on same active batch (expectedRowVersion=1): exactly 1 wins (200), 1 fails (409)
         int raceBatchId = await CreateFreshBatchAsync(3, 50);

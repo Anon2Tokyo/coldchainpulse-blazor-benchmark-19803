@@ -249,10 +249,11 @@ public sealed class ColdChainOperationsService
             if (await _db.VaccineBatches.AnyAsync(b => b.BatchCode == code, ct))
                 return (false, 409, $"BatchCode '{code}' already exists.", null);
 
-            var occupied = zone.Batches.Sum(b => b.VialCount);
+            long occupied = zone.Batches.Sum(b => (long)b.VialCount);
             if (occupied + req.VialCount > zone.MaxCapacityVials)
                 return (false, 409, $"Zone '{zone.Code}' capacity exceeded.", null);
 
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
             var batch = new VaccineBatch
             {
                 BatchCode = code,
@@ -279,6 +280,7 @@ public sealed class ColdChainOperationsService
                 CreatedAtUtc = DateTime.UtcNow
             });
             await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
 
             dto = new BatchSummaryDto(
                 batch.Id, batch.BatchCode, batch.VaccineName, batch.Manufacturer,
@@ -743,7 +745,7 @@ public sealed class ColdChainOperationsService
             var targetZone = await _db.StorageZones.Include(z => z.Batches).FirstOrDefaultAsync(z => z.Id == req.TargetZoneId, ct);
             if (targetZone is null) return (false, 404, "Target storage zone not found.", null);
 
-            var targetOccupied = targetZone.Batches.Sum(b => b.VialCount);
+            long targetOccupied = targetZone.Batches.Sum(b => (long)b.VialCount);
             if (targetOccupied + batch.VialCount > targetZone.MaxCapacityVials)
                 return (false, 409, $"Target zone '{targetZone.Code}' capacity exceeded ({targetOccupied} + {batch.VialCount} > {targetZone.MaxCapacityVials}).", null);
 

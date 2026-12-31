@@ -100,7 +100,7 @@ def main():
             )
             # Execute R3 zone transfer via UI and confirm transfers-table renders the audit row
             tab_b.click('[data-testid="btn-transfer-batch"]')
-            tab_b.wait_for_selector('[data-testid="transfers-table"]', timeout=10000)
+            tab_b.wait_for_selector('[data-testid="transfers-table"] tbody tr', timeout=10000)
             tab_b.fill('[data-testid="input-freeze-actor"]', "ui-alice")
             tab_b.fill('[data-testid="input-freeze-reason"]', "Playwright dual-control audit")
             tab_b.click('[data-testid="btn-request-freeze"]')

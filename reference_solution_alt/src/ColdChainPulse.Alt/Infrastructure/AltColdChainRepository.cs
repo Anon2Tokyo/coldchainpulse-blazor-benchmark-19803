@@ -285,7 +285,7 @@ public sealed class AltColdChainRepository
                 dup.Parameters.AddWithValue("@c", code);
                 if (Convert.ToInt32(await dup.ExecuteScalarAsync(ct)) > 0) return (false, 409, $"BatchCode '{code}' already exists.", null);
             }
-            if (occ + req.VialCount > maxCap) return (false, 409, $"Zone '{zCode}' capacity exceeded.", null);
+            if ((long)occ + req.VialCount > maxCap) return (false, 409, $"Zone '{zCode}' capacity exceeded.", null);
 
             var exp = req.ExpiryDateUtc == default ? DateTime.UtcNow.AddDays(180) : NormalizeUtc(req.ExpiryDateUtc);
             var now = DateTime.UtcNow;
@@ -668,7 +668,7 @@ public sealed class AltColdChainRepository
                 toCode = r.GetString(0); maxCap = r.GetInt32(1); occ = r.GetInt32(2);
             }
 
-            if (occ + vials > maxCap) return (false, 409, $"Target zone '{toCode}' capacity exceeded.", null);
+            if ((long)occ + vials > maxCap) return (false, 409, $"Target zone '{toCode}' capacity exceeded.", null);
 
             await using (var u = conn.CreateCommand())
             {

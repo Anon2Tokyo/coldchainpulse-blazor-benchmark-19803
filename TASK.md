@@ -24,7 +24,7 @@ All existing endpoints and Blazor pages must remain backward-compatible and full
 2. `GET /api/batches?zoneId=&status=&search=` — Filter vaccine batches.
 3. `GET /api/batches/{id}` — Batch details with temperature readings timeline.
 4. `POST /api/batches` — Register new batch with unique `batchCode` guard (`409` on duplicate) and zone capacity check (`409` on overflow).
-5. `POST /api/batches/{id}/readings` — Record manual inspection reading (`-100..60 °C`, `0..100%` humidity).
+5. `POST /api/batches/{id}/readings` — Record manual inspection reading (`-100..60 °C`, `0..100%` humidity); response includes `severity` (`"Normal" | "Warning" | "Critical"`).
 6. `GET /api/dashboard/summary` — Real-time operations summary metrics.
 7. `GET /api/inspections?page=&pageSize=&outOfRangeOnly=` — Paginated inspection history.
 8. `POST /api/readings/{id}/ack` — Operator acknowledgement of out-of-range readings (must also deactivate linked active alerts).
